@@ -157,11 +157,12 @@ fun SpotifyLoginScreen(navController: NavController) {
                         settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                         settings.javaScriptCanOpenWindowsAutomatically = true
                         settings.setSupportMultipleWindows(false)
-                        settings.userAgentString = if (isTv) {
+                        val spotifyUserAgent = if (isTv) {
                             USER_AGENT_DESKTOP
                         } else {
-                            USER_AGENT_MOBILE
+                            WebSettings.getDefaultUserAgent(ctx)
                         }
+                        settings.userAgentString = spotifyUserAgent
 
 
                         /*
@@ -407,6 +408,24 @@ fun SpotifyLoginScreen(navController: NavController) {
                                     // onPageFinished can pick up the cookie later
                                     Timber.d("SpotifyLogin: sp_dc not ready at redirect, deferring to onPageFinished")
                                     return false
+                                }
+
+                                // Spotify's pages need the WebView's own user agent and the social
+                                // providers need the desktop one, so switch it per host and reload.
+                                if (view != null && request.isForMainFrame) {
+                                    val userAgent = userAgentFor(request.url.host, spotifyUserAgent)
+                                    if (view.settings.userAgentString != userAgent) {
+                                        BrokenLogin.i(
+                                            bl, "userAgent.switch",
+                                            BrokenLogin.kv(
+                                                "host" to request.url.host,
+                                                "userAgent" to BrokenLogin.shortUrl(userAgent, 110),
+                                            ),
+                                        )
+                                        view.settings.userAgentString = userAgent
+                                        view.loadUrl(requestUrl)
+                                        return true
+                                    }
                                 }
 
                                 return false
@@ -1044,14 +1063,21 @@ private fun classifyLoginError(context: Context, e: Exception): String {
 }
 
 /**
-<<<<<<< HEAD
- * Desktop Chrome User-Agent used on Android TV devices.
- * Mimics a standard Windows PC browser to bypass Cloudflare/Spotify
- * blocks that reject WebViews with non-standard or TV fingerprints.
-=======
- * Desktop Chrome User-Agent. Required by the social login providers:
- * - Facebook's mobile JS has compatibility issues with Android WebView
- * - Spotify and social login providers render more stable desktop pages
+ * The user agent for each page of the login flow.
+ *
+ * Spotify's own pages get the WebView's real user agent: since mid-November 2026 Spotify's sign-in
+ * answers HTTP 400 on `/login/code/send` ("Something went wrong" right after the email step) when an
+ * Android WebView claims to be desktop Chrome. Every other host — Facebook, Google, Apple — keeps
+ * [USER_AGENT_DESKTOP], which they accept.
+ */
+private fun userAgentFor(host: String?, spotifyUserAgent: String): String =
+    if (host == "spotify.com" || host?.endsWith(".spotify.com") == true) spotifyUserAgent else USER_AGENT_DESKTOP
+
+/**
+ * Desktop Chrome User-Agent for the social login providers (not for Spotify's pages, see
+ * [userAgentFor]): Facebook's mobile JS has compatibility issues with Android WebView.
+ * Also used on Android TV devices to bypass Cloudflare/Spotify blocks that reject WebViews
+ * with non-standard or TV fingerprints.
  *
  * A mobile UA was tried here and reverted. It did **not** fix the black login screen — Spotify's
  * `<main>` still collapsed to 48 px around 729 px of content under both user agents, so the page
@@ -1061,7 +1087,6 @@ private fun classifyLoginError(context: Context, e: Exception): String {
  * and left the login unusable — exactly the incompatibility this constant exists to avoid.
  *
  * The collapsed layout is handled where it actually occurs, in [applyLoginLayoutFix].
->>>>>>> 645d84ee (fix broken spotify login)
  */
 private const val USER_AGENT_DESKTOP =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
