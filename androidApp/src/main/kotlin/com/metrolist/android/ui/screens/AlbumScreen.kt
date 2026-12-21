@@ -7,6 +7,7 @@ package com.metrolist.android.ui.screens
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +87,7 @@ import com.metrolist.shared.model.playlistOccurrenceKey
 import com.metrolist.shared.model.withDownloadsPlayable
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.SongLikeState
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollectionLoadingPlaceholder
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.CollectionSongsLoadingPlaceholder
@@ -271,6 +276,12 @@ fun AlbumScreen(
         )
     }
 
+    val isTv = LocalIsTv.current
+    val contentFocusRequester = remember { FocusRequester() }
+    val contentFocus = if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier
+    val hasFocusableContent = !(isLoading && albumInfo == null && preview == null)
+    val topBarButtonFocus = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester }
+
     Scaffold(
         snackbarHost = {
             SnackbarHost(
@@ -296,7 +307,8 @@ fun AlbumScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            // The list starts behind this bar, so D-pad focus search never treats it as below.
+                            modifier = Modifier.tvFocusHighlight(CircleShape).then(topBarButtonFocus),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
@@ -307,7 +319,7 @@ fun AlbumScreen(
                     },
                     actions = {
                         IconButton(
-                            modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                            modifier = Modifier.tvFocusHighlight(CircleShape).then(topBarButtonFocus).navigationPopupSource(),
                             onClick = { showMenu = true },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
@@ -324,7 +336,7 @@ fun AlbumScreen(
             }
         },
     ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding())) {
+        Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding()).then(contentFocus)) {
             when {
                 isLoading && albumInfo == null && preview == null -> {
                     CollectionLoadingPlaceholder(

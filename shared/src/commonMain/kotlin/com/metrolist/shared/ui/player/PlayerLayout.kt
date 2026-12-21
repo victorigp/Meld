@@ -357,6 +357,13 @@ internal fun TabletPlayerContent(
                                         hapticManager.perform(HapticEvent.PRESS)
                                         onClose()
                                     },
+                                    modifier =
+                                        Modifier.focusProperties {
+                                            if (isTv && !isListenTogetherGuest && playPauseFocusRequester != null) {
+                                                down = playPauseFocusRequester
+                                                if (!showVideoButton) right = playPauseFocusRequester
+                                            }
+                                        },
                                 )
                                 // Beside the queue the row spans the player, so close stays at the start and cast
                                 // at the end like the portrait player instead of pairing up in the middle.
@@ -1447,7 +1454,13 @@ internal fun LandscapePlayerContent(
                     Modifier
                         .align(Alignment.TopStart)
                         .padding(start = horizontalPadding, top = verticalPadding)
-                        .zIndex(1f),
+                        .zIndex(1f)
+                        .focusProperties {
+                            if (isTv && !isListenTogetherGuest && playPauseFocusRequester != null) {
+                                down = playPauseFocusRequester
+                                if (!showTopVideoSwitch) right = playPauseFocusRequester
+                            }
+                        },
             )
         }
 

@@ -71,6 +71,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -126,6 +127,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.uiEnhanced
+import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.nativeBlurCompat
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.utils.formatDuration
@@ -514,7 +516,15 @@ private fun FullscreenControlsOverlay(
                 ) {
                     IconButton(
                         onClick = onToggleFullscreen,
-                        modifier = Modifier.size(48.dp),
+                        modifier =
+                            Modifier
+                                .size(48.dp)
+                                .tvFocusHighlight()
+                                .focusProperties {
+                                    if (isTv && canControlPlayback) {
+                                        down = playPauseFocusRequester
+                                    }
+                                },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(

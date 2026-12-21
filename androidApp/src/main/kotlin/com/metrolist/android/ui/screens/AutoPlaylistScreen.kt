@@ -71,6 +71,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -164,6 +167,7 @@ import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.CollectionFilterBar
 import com.metrolist.shared.ui.components.CollectionFilterBarText
@@ -791,6 +795,10 @@ fun AutoPlaylistScreen(
     var userRefreshing by remember { mutableStateOf(false) }
     val pullToRefreshState = rememberPullToRefreshState()
     val uploadingDescription = stringResource(Res.string.uploading)
+    val isTv = LocalIsTv.current
+    val contentFocusRequester = remember { FocusRequester() }
+    val contentFocus = if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier
+    val topBarButtonFocus = Modifier.focusProperties { if (isTv) down = contentFocusRequester }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -803,7 +811,8 @@ fun AutoPlaylistScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            // The list starts behind this bar, so D-pad focus search never treats it as below.
+                            modifier = Modifier.tvFocusHighlight(CircleShape).then(topBarButtonFocus),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
@@ -812,7 +821,7 @@ fun AutoPlaylistScreen(
                     actions = {
                         IconButton(
                             onClick = { editingCover = currentType },
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            modifier = Modifier.tvFocusHighlight(CircleShape).then(topBarButtonFocus),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(MetrolistIcons.Outlined.Edit, contentDescription = stringResource(Res.string.edit_playlist_cover))
@@ -845,7 +854,7 @@ fun AutoPlaylistScreen(
                         if (currentType != "liked") {
                             IconButton(
                                 onClick = { showCollectionMenu = true },
-                                modifier = Modifier.tvFocusHighlight(CircleShape),
+                                modifier = Modifier.tvFocusHighlight(CircleShape).then(topBarButtonFocus),
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
                                 Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_actions))
@@ -853,7 +862,7 @@ fun AutoPlaylistScreen(
                         }
                         if (action != null) {
                             IconButton(
-                                modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                                modifier = Modifier.tvFocusHighlight(CircleShape).then(topBarButtonFocus).navigationPopupSource(),
                                 onClick = action,
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
@@ -912,7 +921,7 @@ fun AutoPlaylistScreen(
             },
             modifier = Modifier.fillMaxSize(),
         ) {
-            Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding())) {
+            Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding()).then(contentFocus)) {
                 PlaylistContent(
                     selectionActive = selection.active,
                     onMoreOptions = { showCollectionMenu = true },

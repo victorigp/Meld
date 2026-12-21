@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
@@ -152,6 +156,7 @@ import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SongSelectionControls
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.withoutAiLabeled
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -716,6 +721,12 @@ fun PlaylistScreen(
         )
     }
 
+    val isTv = LocalIsTv.current
+    val contentFocusRequester = remember { FocusRequester() }
+    val contentFocus = if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier
+    val hasFocusableContent = !(playlistInfo == null && preview == null && (isLoading || errorMessage == null))
+    val topBarButtonFocus = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester }
+
     Scaffold(
         modifier = Modifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0),
@@ -742,7 +753,8 @@ fun PlaylistScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            // The list starts behind this bar, so D-pad focus search never treats it as below.
+                            modifier = Modifier.tvFocusHighlight(CircleShape).then(topBarButtonFocus),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
@@ -753,7 +765,7 @@ fun PlaylistScreen(
                     },
                     actions = {
                         IconButton(
-                            modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                            modifier = Modifier.tvFocusHighlight(CircleShape).then(topBarButtonFocus).navigationPopupSource(),
                             onClick = { showMenu = true },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
@@ -770,7 +782,7 @@ fun PlaylistScreen(
             }
         },
     ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding())) {
+        Box(modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding()).then(contentFocus)) {
             if (playlistInfo == null && preview == null && (isLoading || errorMessage == null)) {
                 CollectionLoadingPlaceholder(Modifier.padding(top = paddingValues.calculateTopPadding()))
             } else if (playlistInfo == null && !isLoading && errorMessage != null) {

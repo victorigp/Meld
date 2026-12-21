@@ -8,6 +8,8 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -33,6 +35,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
@@ -55,6 +60,7 @@ import com.metrolist.shared.generated.resources.meld_local_cover_remove
 import com.metrolist.shared.generated.resources.meld_local_files
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.state.SongLikeState
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -111,6 +117,9 @@ private fun LocalFilesHost(navigator: Navigator) {
         onPauseOrDispose {}
     }
     LaunchedEffect(granted) { if (granted) store.refresh() }
+    val isTv = LocalIsTv.current
+    val contentFocusRequester = remember { FocusRequester() }
+    val contentFocus = if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier
     Scaffold(
         modifier = Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
         containerColor = Color.Transparent,
@@ -121,7 +130,8 @@ private fun LocalFilesHost(navigator: Navigator) {
                 navigationIcon = {
                     IconButton(
                         onClick = { navigator.goBack() },
-                        modifier = Modifier.tvFocusHighlight(CircleShape),
+                        // The list starts behind this bar, so D-pad focus search never treats it as below.
+                        modifier = Modifier.tvFocusHighlight(CircleShape).focusProperties { if (isTv) down = contentFocusRequester },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
@@ -130,27 +140,29 @@ private fun LocalFilesHost(navigator: Navigator) {
             )
         },
     ) { padding ->
-        LocalFilesContent(
-            store = store,
-            granted = granted,
-            onRequestAccess = {
-                if (refused) {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                } else {
-                    request.launch(localFilesPermission)
-                }
-            },
-            onPlay = { songs, index, shuffle ->
-                connection.playQueue(songs, startIndex = index, queueTitle = title, finite = true, shuffleModeEnabled = shuffle)
-            },
-            onShowMenu = { menuSong = it },
-            currentSongId = currentSong?.id,
-            isPlaying = isPlaying,
-            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = miniPlayerInset),
-        )
+        Box(contentFocus) {
+            LocalFilesContent(
+                store = store,
+                granted = granted,
+                onRequestAccess = {
+                    if (refused) {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    } else {
+                        request.launch(localFilesPermission)
+                    }
+                },
+                onPlay = { songs, index, shuffle ->
+                    connection.playQueue(songs, startIndex = index, queueTitle = title, finite = true, shuffleModeEnabled = shuffle)
+                },
+                onShowMenu = { menuSong = it },
+                currentSongId = currentSong?.id,
+                isPlaying = isPlaying,
+                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = miniPlayerInset),
+            )
+        }
     }
     // The app's own song menu: queue, like, playlists, details. A file has no radio, no download and no link to share.
     menuSong?.let { song ->

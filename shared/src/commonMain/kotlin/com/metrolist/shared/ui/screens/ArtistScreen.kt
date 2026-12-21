@@ -187,6 +187,7 @@ import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.theme.uiEnhanced
+import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -677,7 +678,8 @@ private fun ArtistScreenContent(
             val buttonModifier =
                 Modifier
                     .drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
-                    .focusProperties { if (isTv) down = contentFocusRequester }
+                    .tvFocusHighlight(CircleShape)
+                    .focusProperties { if (isTv && !isPlaceholder) down = contentFocusRequester }
             TopAppBar(
                 title = {
                     Text(
