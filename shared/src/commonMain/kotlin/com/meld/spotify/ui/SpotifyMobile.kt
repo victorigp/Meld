@@ -2,8 +2,11 @@
 
 package com.meld.spotify.ui
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -18,6 +21,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -25,11 +31,13 @@ import com.meld.spotify.playback.MeldMobilePlayer
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.playback.PlayerSession
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.mobile.MobileRoute
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.navigation.SpotifySettingsScreen
 import com.metrolist.shared.ui.playback.PlaybackController
+import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -74,6 +82,9 @@ internal fun SpotifyMobileScreen(
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val isTv = LocalIsTv.current
+    val contentFocusRequester = remember { FocusRequester() }
+    val contentFocus = if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier
     SpotifyScreen(screen, spotifyRouteOpener(), onBack) { title, _, content ->
         Scaffold(
             modifier = modifier,
@@ -83,7 +94,12 @@ internal fun SpotifyMobileScreen(
                 TopAppBar(
                     title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(
+                            onClick = onBack,
+                            // The list starts behind this bar, so D-pad focus search never treats it as below.
+                            modifier = Modifier.tvFocusHighlight(CircleShape).focusProperties { if (isTv) down = contentFocusRequester },
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
                             Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
                         }
                     },
@@ -91,7 +107,9 @@ internal fun SpotifyMobileScreen(
                 )
             },
         ) { padding ->
-            content(PaddingValues(top = padding.calculateTopPadding(), bottom = bottomContentPadding))
+            Box(contentFocus) {
+                content(PaddingValues(top = padding.calculateTopPadding(), bottom = bottomContentPadding))
+            }
         }
     }
 }

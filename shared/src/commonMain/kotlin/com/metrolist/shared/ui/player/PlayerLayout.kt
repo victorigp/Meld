@@ -385,6 +385,13 @@ internal fun TabletPlayerContent(
                                             hapticManager.perform(HapticEvent.PRESS)
                                             onClose()
                                         },
+                                        modifier =
+                                            Modifier.focusProperties {
+                                                if (isTv && !isListenTogetherGuest && playPauseFocusRequester != null) {
+                                                    down = playPauseFocusRequester
+                                                    if (!showVideoButton) right = playPauseFocusRequester
+                                                }
+                                            },
                                     )
                                 } else if (showVideoButton && showCastButton) {
                                     Spacer(Modifier.width(topButtonSize))
@@ -1455,7 +1462,13 @@ internal fun LandscapePlayerContent(
                         Modifier
                             .align(Alignment.TopStart)
                             .padding(start = horizontalPadding, top = verticalPadding)
-                            .zIndex(1f),
+                            .zIndex(1f)
+                            .focusProperties {
+                                if (isTv && !isListenTogetherGuest && playPauseFocusRequester != null) {
+                                    down = playPauseFocusRequester
+                                    if (!showTopVideoSwitch) right = playPauseFocusRequester
+                                }
+                            },
                 )
             }
         }

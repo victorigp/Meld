@@ -282,6 +282,7 @@ import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.ui.theme.LocalPlayerDarkThemeColorScheme
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.tv.requestFocusWhenReady
+import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -1413,6 +1414,13 @@ fun PlayerScreen(
             playPauseFocusRequester.requestFocus()
         }
         wasLyricsOffsetEditorOpen = showLyricsOffsetEditor
+    }
+
+    LaunchedEffect(isTv, bottomSheetState.isExpanded, controlsVisible) {
+        if (isTv && bottomSheetState.isExpanded && controlsVisible) {
+            withFrameNanos { }
+            val _ = runCatching { playPauseFocusRequester.requestFocus() }
+        }
     }
 
     LaunchedEffect(bottomSheetState.isExpanded, requestPlayPauseFocus, currentSong?.id, controlsVisible) {
@@ -2574,7 +2582,12 @@ fun PlayerScreen(
                                                 Modifier
                                                     .align(Alignment.CenterStart)
                                                     .size(36.dp)
-                                                    .then(
+                                                    .tvFocusHighlight(CircleShape)
+                                                    .focusProperties {
+                                                        if (isTv && !isListenTogetherGuest) {
+                                                            down = playPauseFocusRequester
+                                                        }
+                                                    }.then(
                                                         if (useLightClassicActionColors) {
                                                             Modifier
                                                         } else {

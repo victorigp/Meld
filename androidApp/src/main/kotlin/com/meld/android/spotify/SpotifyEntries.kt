@@ -2,6 +2,8 @@
 
 package com.meld.android.spotify
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -19,7 +21,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation3.runtime.EntryProviderScope
@@ -31,6 +37,7 @@ import com.metrolist.android.ui.navTabMetadata
 import com.metrolist.android.ui.screens.settings.IntegrationsScreen
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.back
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.Navigator
 import com.metrolist.shared.ui.navigation.Screen
@@ -62,6 +69,9 @@ private fun SpotifyScreenHost(
     navigator: Navigator,
 ) {
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
+    val isTv = LocalIsTv.current
+    val contentFocusRequester = remember { FocusRequester() }
+    val contentFocus = if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier
     SpotifyScreen(screen, navigator::navigate, { navigator.goBack() }) { title, _, content ->
         Scaffold(
             modifier = Modifier.imePadding().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
@@ -73,7 +83,8 @@ private fun SpotifyScreenHost(
                     navigationIcon = {
                         IconButton(
                             onClick = { navigator.goBack() },
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            // The list starts behind this bar, so D-pad focus search never treats it as below.
+                            modifier = Modifier.tvFocusHighlight(CircleShape).focusProperties { if (isTv) down = contentFocusRequester },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
@@ -82,7 +93,9 @@ private fun SpotifyScreenHost(
                 )
             },
         ) { padding ->
-            content(PaddingValues(top = padding.calculateTopPadding(), bottom = miniPlayerInset))
+            Box(contentFocus) {
+                content(PaddingValues(top = padding.calculateTopPadding(), bottom = miniPlayerInset))
+            }
         }
     }
 }
