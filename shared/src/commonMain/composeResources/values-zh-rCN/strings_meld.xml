@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 
 <!-- Meld's own strings in Simplified Chinese. The English ones are values/strings_meld.xml. -->
 
@@ -173,4 +173,20 @@
     <string name="meld_spotify_paused_notice">Spotify 已在 Meld 中停用。请在 Spotify 设置中重新开启后再打开此页面。</string>
     <string name="meld_spotify_in_library">在媒体库列表中显示 Spotify</string>
     <string name="meld_spotify_in_library_description">关闭后，Spotify 的歌单、专辑和艺人不会混入媒体库，只会在 Spotify 筛选下显示。</string>
+    <string name="spotifylyrics_sync_integration">SpotifyLyrics Sync</string>
+    <string name="spotifylyrics_sync_enable">启用同步</string>
+    <string name="spotifylyrics_sync_enable_desc">将播放状态实时推送到你的 SpotifyLyrics 网页应用</string>
+    <string name="spotifylyrics_sync_id">同步 ID</string>
+    <string name="spotifylyrics_sync_id_hint">输入你的同步 ID</string>
+    <string name="spotifylyrics_sync_url">端点 URL</string>
+    <string name="spotifylyrics_sync_url_desc">接收播放状态的 URL</string>
+    <string name="spotifylyrics_sync_url_hint">https://your-app.vercel.app/api/meld-sync</string>
+    <string name="spotifylyrics_sync_status_active">正在同步播放</string>
+    <string name="spotifylyrics_sync_status_inactive">未同步</string>
+    <string name="spotifylyrics_sync_id_empty_warning">请输入同步 ID 以启用同步</string>
+    <string name="spotify_login_manual">手动登录</string>
+    <string name="spotify_login_manual_title">使用 sp_dc Cookie 登录</string>
+    <string name="spotify_login_manual_instructions">如果自动登录失败（在 Android TV 上较常见），可以使用 sp_dc Cookie。\n\n1. 在电脑上打开 Chrome\n2. 访问 open.spotify.com 并登录\n3. 按 F12 → Application → Cookies\n4. 复制 \"sp_dc\" Cookie 的值\n5. 粘贴到下方</string>
+    <string name="spotify_login_manual_hint">在此粘贴 sp_dc Cookie 值</string>
+    <string name="spotify_login_manual_invalid">无效的 sp_dc Cookie。应为较长的字母数字字符串（通常以 \"AQ\" 开头）。</string>
 </resources>

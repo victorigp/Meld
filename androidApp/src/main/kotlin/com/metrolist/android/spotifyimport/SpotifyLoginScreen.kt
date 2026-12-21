@@ -2,6 +2,7 @@
 
 package com.metrolist.android.spotifyimport
 
+import com.meld.android.spotify.ManualSpDcLoginDialog
 import com.meld.android.spotify.isGoogleSignInStep
 import android.annotation.SuppressLint
 import android.content.pm.ApplicationInfo
@@ -36,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -58,6 +60,7 @@ import com.metrolist.android.ui.openExternalLoginUrl
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.retry
+import com.metrolist.shared.generated.resources.spotify_login_manual
 import com.metrolist.shared.generated.resources.spotify_login_page_failed
 import com.metrolist.shared.generated.resources.spotify_sign_in
 import com.metrolist.shared.generated.resources.spotify_sign_in_again
@@ -88,6 +91,7 @@ fun SpotifyLoginScreen(
     var isPageLoading by remember { mutableStateOf(true) }
     var pageError by remember { mutableStateOf<String?>(null) }
     var submittedCookie by remember { mutableStateOf<String?>(null) }
+    var showManualLoginDialog by remember { mutableStateOf(false) }
 
     fun submitCookieIfAvailable() {
         val cookie = spotifySessionCookie(CookieManager.getInstance().getCookie(SPOTIFY_OPEN_URL)) ?: return
@@ -125,6 +129,11 @@ fun SpotifyLoginScreen(
                     navigationIcon = {
                         IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                             Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        }
+                    },
+                    actions = {
+                        TextButton(onClick = { showManualLoginDialog = true }) {
+                            Text(stringResource(Res.string.spotify_login_manual))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -305,6 +314,18 @@ fun SpotifyLoginScreen(
                 onNavigateBack()
             }
         }
+    }
+
+    if (showManualLoginDialog) {
+        ManualSpDcLoginDialog(
+            onDismiss = { showManualLoginDialog = false },
+            onSubmit = { spDc ->
+                showManualLoginDialog = false
+                submittedCookie = spDc
+                Timber.tag(TAG).i("Manual Spotify sp_dc cookie submitted")
+                currentOnSessionCookie(spDc)
+            },
+        )
     }
 }
 

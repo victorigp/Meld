@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 
 <!-- Meld's own strings in Spanish. The English ones are values/strings_meld.xml. -->
 
@@ -185,4 +185,20 @@
     <string name="meld_spotify_paused_notice">Spotify está desactivado en Meld. Vuelve a activarlo en los ajustes de Spotify para abrir esto.</string>
     <string name="meld_spotify_in_library">Spotify en la lista de la Biblioteca</string>
     <string name="meld_spotify_in_library_description">Si está desactivado, tus playlists, álbumes y artistas de Spotify no se mezclan en la Biblioteca: solo se muestran con el filtro Spotify.</string>
+    <string name="spotifylyrics_sync_integration">SpotifyLyrics Sync</string>
+    <string name="spotifylyrics_sync_enable">Activar sincronización</string>
+    <string name="spotifylyrics_sync_enable_desc">Envía el estado de reproducción a tu web de SpotifyLyrics en tiempo real</string>
+    <string name="spotifylyrics_sync_id">ID de sincronización</string>
+    <string name="spotifylyrics_sync_id_hint">Introduce tu ID de sincronización</string>
+    <string name="spotifylyrics_sync_url">URL del endpoint</string>
+    <string name="spotifylyrics_sync_url_desc">La URL a la que se envía el estado de reproducción</string>
+    <string name="spotifylyrics_sync_url_hint">https://your-app.vercel.app/api/meld-sync</string>
+    <string name="spotifylyrics_sync_status_active">Sincronizando reproducción</string>
+    <string name="spotifylyrics_sync_status_inactive">Sin sincronizar</string>
+    <string name="spotifylyrics_sync_id_empty_warning">Introduce un ID de sincronización para activar la sincronización</string>
+    <string name="spotify_login_manual">Login manual</string>
+    <string name="spotify_login_manual_title">Login con cookie sp_dc</string>
+    <string name="spotify_login_manual_instructions">Si el login automático falla (común en Android TV), puedes usar tu cookie sp_dc.\n\n1. Abre Chrome en un PC\n2. Ve a open.spotify.com e inicia sesión\n3. Pulsa F12 → Application → Cookies\n4. Copia el valor de la cookie llamada \"sp_dc\"\n5. Pégalo aquí abajo</string>
+    <string name="spotify_login_manual_hint">Pega el valor de tu cookie sp_dc aquí</string>
+    <string name="spotify_login_manual_invalid">Cookie sp_dc inválida. Debe ser un texto largo alfanumérico (normalmente empieza por \"AQ\").</string>
 </resources>

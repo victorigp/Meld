@@ -44,6 +44,7 @@ import androidx.media3.common.Rating
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.session.CacheBitmapLoader
+import com.meld.android.spotifylyrics.SpotifyLyricsSyncManager
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
@@ -510,6 +511,7 @@ class MusicService :
             }
         }
     private lateinit var scrobbleManager: ScrobbleManager
+    private var spotifyLyricsSyncManager: SpotifyLyricsSyncManager? = null
 
     private lateinit var syncPlayback: AndroidDeviceConnectPlayback
     private val podcastWriterScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -1793,6 +1795,40 @@ class MusicService :
             player.fadingOutSongId.collect { if (it == null) scrobbleManager.finishFadingOutSession() }
         }
         serviceScope.launch {
+            snapshotFlow {
+                Triple(
+                    Settings.shared.enableSpotifyLyricsSync,
+                    Settings.shared.spotifyLyricsSyncId,
+                    Settings.shared.spotifyLyricsSyncUrl,
+                )
+            }.distinctUntilChanged().collect { (enabled, syncId, syncUrl) ->
+                if (enabled && syncId.isNotBlank()) {
+                    val effectiveUrl = syncUrl.ifBlank { SpotifyLyricsSyncManager.DEFAULT_ENDPOINT_URL }
+                    val manager = spotifyLyricsSyncManager
+                    if (manager != null) {
+                        manager.syncId = syncId
+                        manager.endpointUrl = effectiveUrl
+                    } else {
+                        spotifyLyricsSyncManager =
+                            SpotifyLyricsSyncManager(
+                                scope = serviceScope,
+                                syncId = syncId,
+                                endpointUrl = effectiveUrl,
+                            ).also { mgr ->
+                                mgr.positionSupplier = { player.getRealtimePositionMs() }
+                                mgr.durationSupplier = { player.duration.value }
+                            }
+                        if (player.isPlaying.value) {
+                            spotifyLyricsSyncManager?.onPlayStateChanged(true, player.currentSong.value)
+                        }
+                    }
+                } else {
+                    spotifyLyricsSyncManager?.destroy()
+                    spotifyLyricsSyncManager = null
+                }
+            }
+        }
+        serviceScope.launch {
             player.isPlaying.collectLatest { isPlaying ->
                 if (isPlaying) {
                     playingAtStop = null
@@ -1801,6 +1837,7 @@ class MusicService :
                     queueCoordinator.retryPendingRadioBootstrap()
                 }
                 if (Settings.shared.enableDiscordIntegration) syncDiscordState()
+                spotifyLyricsSyncManager?.onPlayStateChanged(isPlaying, player.currentSong.value)
             }
         }
 
@@ -1808,6 +1845,7 @@ class MusicService :
             player.currentSong.collectLatest { song ->
                 videoMode.onSongChanged(song)
                 if (Settings.shared.enableDiscordIntegration) syncDiscordState()
+                spotifyLyricsSyncManager?.onTrackChanged(song, player.isPlaying.value)
             }
         }
         serviceScope.launch {
@@ -3505,6 +3543,7 @@ class MusicService :
                     updatePodcastProgress()
                     podcastProgress.flush(force = true)
                     savePlaybackState()
+                    spotifyLyricsSyncManager?.onSeek(player.currentSong.value)
                 }
             },
         )
@@ -4103,6 +4142,8 @@ class MusicService :
         if (podcastWrite == null) podcastWriterScope.cancel() else podcastWrite.invokeOnCompletion { podcastWriterScope.cancel() }
         // A fading-out song's scrobble is queued before the scope that would finish it is cancelled.
         scrobbleManager.finishFadingOutSession()
+        spotifyLyricsSyncManager?.destroy()
+        spotifyLyricsSyncManager = null
         listeningHistory.flush()
         isRunning = false
         running.value = false
