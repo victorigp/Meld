@@ -190,4 +190,20 @@
     <string name="meld_auto_order_description">اسحب الأغاني المفضلة وقوائم التشغيل إلى الترتيب الذي تعرضها به السيارة. قوائم التشغيل الجديدة توضع في الأسفل.</string>
     <string name="meld_liked_order_report">نسخ تقرير عن ترتيب الأغاني المفضلة</string>
     <string name="meld_liked_order_report_description">للإبلاغ عن خطأ في ترتيب أغانيك المفضلة. يحتوي على المواضع والتواريخ فقط: لا أغنية ولا فنان ولا حساب.</string>
+    <string name="spotifylyrics_sync_integration">SpotifyLyrics Sync</string>
+    <string name="spotifylyrics_sync_enable">تفعيل المزامنة</string>
+    <string name="spotifylyrics_sync_enable_desc">إرسال حالة التشغيل إلى تطبيق ويب SpotifyLyrics في الوقت الفعلي</string>
+    <string name="spotifylyrics_sync_id">معرّف المزامنة</string>
+    <string name="spotifylyrics_sync_id_hint">أدخل معرّف المزامنة</string>
+    <string name="spotifylyrics_sync_url">عنوان URL لنقطة النهاية</string>
+    <string name="spotifylyrics_sync_url_desc">عنوان URL الذي تُرسل إليه حالة التشغيل</string>
+    <string name="spotifylyrics_sync_url_hint">https://your-app.vercel.app/api/meld-sync</string>
+    <string name="spotifylyrics_sync_status_active">جارٍ مزامنة التشغيل</string>
+    <string name="spotifylyrics_sync_status_inactive">لا توجد مزامنة</string>
+    <string name="spotifylyrics_sync_id_empty_warning">يرجى إدخال معرّف مزامنة لتفعيل المزامنة</string>
+    <string name="spotify_login_manual">تسجيل دخول يدوي</string>
+    <string name="spotify_login_manual_title">تسجيل الدخول عبر ملف تعريف الارتباط sp_dc</string>
+    <string name="spotify_login_manual_instructions">إذا فشل تسجيل الدخول التلقائي (شائع على Android TV)، يمكنك استخدام ملف تعريف الارتباط sp_dc.\n\n1. افتح Chrome على جهاز كمبيوتر\n2. انتقل إلى open.spotify.com وسجّل الدخول\n3. اضغط F12 ← Application ← Cookies\n4. انسخ قيمة ملف \"sp_dc\"\n5. الصقها أدناه</string>
+    <string name="spotify_login_manual_hint">الصق قيمة ملف sp_dc هنا</string>
+    <string name="spotify_login_manual_invalid">ملف sp_dc غير صالح. يجب أن يكون نصًا طويلًا من حروف وأرقام (يبدأ عادةً بـ \"AQ\").</string>
 </resources>

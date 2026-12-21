@@ -195,4 +195,36 @@
     <string name="meld_liked_order_report">Copy a report of the liked songs order</string>
     <!-- Translators: Description of the setting that copies a report of the liked songs order. -->
     <string name="meld_liked_order_report_description">For a bug report on the order of your liked songs. It holds positions and dates only: no song, artist or account.</string>
+    <!-- Translators: Integration title for real-time playback sync with the SpotifyLyrics web app. -->
+    <string name="spotifylyrics_sync_integration">SpotifyLyrics Sync</string>
+    <!-- Translators: Switch title to enable SpotifyLyrics playback sync. -->
+    <string name="spotifylyrics_sync_enable">Enable sync</string>
+    <!-- Translators: Description of the SpotifyLyrics playback sync switch. -->
+    <string name="spotifylyrics_sync_enable_desc">Push playback state to your SpotifyLyrics web app in real time</string>
+    <!-- Translators: Setting group title for the SpotifyLyrics Sync ID. -->
+    <string name="spotifylyrics_sync_id">Sync ID</string>
+    <!-- Translators: Hint text inside the Sync ID input field. -->
+    <string name="spotifylyrics_sync_id_hint">Enter your Sync ID</string>
+    <!-- Translators: Setting group title for the SpotifyLyrics endpoint URL. -->
+    <string name="spotifylyrics_sync_url">Endpoint URL</string>
+    <!-- Translators: Description for the SpotifyLyrics endpoint URL field. -->
+    <string name="spotifylyrics_sync_url_desc">The URL where playback state is sent</string>
+    <!-- Translators: Example URL hint inside the endpoint URL field. -->
+    <string name="spotifylyrics_sync_url_hint">https://your-app.vercel.app/api/meld-sync</string>
+    <!-- Translators: Status shown when SpotifyLyrics sync is enabled with a Sync ID. -->
+    <string name="spotifylyrics_sync_status_active">Syncing playback</string>
+    <!-- Translators: Status shown when SpotifyLyrics sync is disabled or missing a Sync ID. -->
+    <string name="spotifylyrics_sync_status_inactive">Not syncing</string>
+    <!-- Translators: Warning shown when SpotifyLyrics sync is enabled without a Sync ID. -->
+    <string name="spotifylyrics_sync_id_empty_warning">Please enter a Sync ID to enable synchronization</string>
+    <!-- Translators: Action button on the Spotify login screen to paste the sp_dc cookie manually. -->
+    <string name="spotify_login_manual">Manual login</string>
+    <!-- Translators: Dialog title for manual Spotify sp_dc cookie login. -->
+    <string name="spotify_login_manual_title">Login with sp_dc cookie</string>
+    <!-- Translators: Step-by-step instructions to copy the sp_dc cookie from a desktop browser. -->
+    <string name="spotify_login_manual_instructions">If automatic login fails (common on Android TV), you can use your sp_dc cookie.\n\n1. Open Chrome on a PC\n2. Go to open.spotify.com and sign in\n3. Press F12 → Application → Cookies\n4. Copy the value of the \"sp_dc\" cookie\n5. Paste it below</string>
+    <!-- Translators: Label for the sp_dc cookie input field. -->
+    <string name="spotify_login_manual_hint">Paste your sp_dc cookie value here</string>
+    <!-- Translators: Error shown when the pasted sp_dc cookie fails validation. -->
+    <string name="spotify_login_manual_invalid">Invalid sp_dc cookie. It must be a long alphanumeric string (usually starting with \"AQ\").</string>
 </resources>

@@ -167,7 +167,10 @@ import com.metrolist.shared.constants.LyricsShowOriginalLyricsKey
 import com.metrolist.shared.constants.LyricsYoutubeCaptionsEnabledKey
 import com.metrolist.shared.constants.MatugenThemeKey
 import com.metrolist.shared.constants.MetroEasterEggUnlockedKey
+import com.metrolist.shared.constants.EnableSpotifyLyricsSyncKey
 import com.metrolist.shared.constants.MeldEasterEggUnlockedKey
+import com.metrolist.shared.constants.SpotifyLyricsSyncIdKey
+import com.metrolist.shared.constants.SpotifyLyricsSyncUrlKey
 import com.metrolist.shared.constants.MeldSpotifyAccountKey
 import com.metrolist.shared.constants.MeldSpotifyHashesKey
 import com.metrolist.shared.constants.MeldSpotifyLikesAccountKey
@@ -419,6 +422,14 @@ class Settings(
     var meldSpotifyLikesAccount by preference(MeldSpotifyLikesAccountKey, "")
     var meldSpotifyLikesFingerprint by preference(MeldSpotifyLikesFingerprintKey, "")
     var meldSpotifyLikesSyncedAt by preference(MeldSpotifyLikesSyncedAtKey, 0L)
+
+    // SpotifyLyrics Sync telemetry
+    var enableSpotifyLyricsSync by preference(EnableSpotifyLyricsSyncKey, false)
+    var spotifyLyricsSyncId by preference(SpotifyLyricsSyncIdKey, "")
+    var spotifyLyricsSyncUrl by preference(
+        SpotifyLyricsSyncUrlKey,
+        "https://spotify-lyrics-three.vercel.app/api/meld-sync",
+    )
 
     // When this installation first brought the Spotify likes in, epoch milliseconds; 0 where it was not noted.
     var meldSpotifyLikesFirstImportAt by preference(0L)

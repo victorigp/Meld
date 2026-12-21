@@ -307,26 +307,39 @@ android {
         }
     }
 
-    val keystorePath = System.getenv("KEYSTORE_PATH") ?: ""
-    val storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
-    val keyAliasName = System.getenv("KEY_ALIAS") ?: ""
-    val keyPasswordVal = System.getenv("KEY_PASSWORD") ?: ""
+    val localKeystore = file("keystore/release.keystore")
+    val envKeystorePath = System.getenv("KEYSTORE_PATH").orEmpty()
+    val envStorePassword =
+        System.getenv("KEYSTORE_PASSWORD").takeUnless { it.isNullOrBlank() }
+            ?: System.getenv("STORE_PASSWORD").orEmpty()
+    val envKeyAlias = System.getenv("KEY_ALIAS").orEmpty()
+    val envKeyPassword = System.getenv("KEY_PASSWORD").orEmpty()
 
-    val hasReleaseSigning =
-        keystorePath.isNotBlank() &&
-            storePassword.isNotBlank() &&
-            keyAliasName.isNotBlank() &&
-            keyPasswordVal.isNotBlank()
+    val hasEnvSigning =
+        envKeystorePath.isNotBlank() &&
+            envStorePassword.isNotBlank() &&
+            envKeyAlias.isNotBlank() &&
+            envKeyPassword.isNotBlank()
+
+    val hasLocalSigning = !hasEnvSigning && localKeystore.exists()
+    val hasReleaseSigning = hasEnvSigning || hasLocalSigning
 
     if (hasReleaseSigning) {
         signingConfigs {
             create("release")
         }
         val releaseConfig = signingConfigs["release"]
-        releaseConfig.storeFile = File(keystorePath)
-        releaseConfig.storePassword = storePassword
-        releaseConfig.keyAlias = keyAliasName
-        releaseConfig.keyPassword = keyPasswordVal
+        if (hasEnvSigning) {
+            releaseConfig.storeFile = file(envKeystorePath)
+            releaseConfig.storePassword = envStorePassword
+            releaseConfig.keyAlias = envKeyAlias
+            releaseConfig.keyPassword = envKeyPassword
+        } else {
+            releaseConfig.storeFile = localKeystore
+            releaseConfig.storePassword = envStorePassword.ifBlank { "android" }
+            releaseConfig.keyAlias = envKeyAlias.ifBlank { "android" }
+            releaseConfig.keyPassword = envKeyPassword.ifBlank { "android" }
+        }
     }
 
     buildTypes {
@@ -468,6 +481,29 @@ androidComponents {
                 )
                 resourcePath.set(composeStringsResource)
             }
+        val renameTask =
+            tasks.register("rename${variantName}Apk") {
+                val apkDirProvider =
+                    layout.buildDirectory.dir(
+                        "outputs/apk/" + listOfNotNull(variant.flavorName, variant.buildType).joinToString("/"),
+                    )
+                val isRelease = variant.buildType == "release"
+                doLast {
+                    if (!isRelease) return@doLast
+                    val apkDir = apkDirProvider.get().asFile
+                    apkDir.listFiles()?.forEach { apkFile ->
+                        if (apkFile.name.endsWith(".apk") && apkFile.name != "Meld_Victor.apk") {
+                            val newFile = File(apkDir, "Meld_Victor.apk")
+                            if (newFile.exists()) newFile.delete()
+                            apkFile.copyTo(newFile, overwrite = true)
+                            apkFile.delete()
+                        }
+                    }
+                }
+            }
+        verification.configure {
+            if (variant.buildType == "release") finalizedBy(renameTask)
+        }
         tasks.configureEach {
             if (name == "assemble$variantName") finalizedBy(verification)
         }

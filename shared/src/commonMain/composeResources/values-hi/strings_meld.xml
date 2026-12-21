@@ -166,4 +166,20 @@
     <string name="meld_auto_order_description">पसंद किए गए गाने और अपनी प्लेलिस्ट को खींचकर उस क्रम में रखें जिसमें कार उन्हें दिखाए। नई प्लेलिस्ट सबसे नीचे जाती हैं।</string>
     <string name="meld_liked_order_report">पसंद किए गए गानों के क्रम की रिपोर्ट कॉपी करें</string>
     <string name="meld_liked_order_report_description">पसंद किए गए गानों के क्रम में गड़बड़ी की रिपोर्ट के लिए। इसमें केवल स्थान और तारीखें होती हैं: कोई गाना, कलाकार या खाता नहीं।</string>
+    <string name="spotifylyrics_sync_integration">SpotifyLyrics Sync</string>
+    <string name="spotifylyrics_sync_enable">सिंक चालू करें</string>
+    <string name="spotifylyrics_sync_enable_desc">प्लेबैक स्थिति को रीयल टाइम में अपने SpotifyLyrics वेब ऐप पर भेजें</string>
+    <string name="spotifylyrics_sync_id">सिंक ID</string>
+    <string name="spotifylyrics_sync_id_hint">अपनी सिंक ID दर्ज करें</string>
+    <string name="spotifylyrics_sync_url">एंडपॉइंट URL</string>
+    <string name="spotifylyrics_sync_url_desc">वह URL जहाँ प्लेबैक स्थिति भेजी जाती है</string>
+    <string name="spotifylyrics_sync_url_hint">https://your-app.vercel.app/api/meld-sync</string>
+    <string name="spotifylyrics_sync_status_active">प्लेबैक सिंक हो रहा है</string>
+    <string name="spotifylyrics_sync_status_inactive">सिंक नहीं हो रहा है</string>
+    <string name="spotifylyrics_sync_id_empty_warning">सिंक्रनाइज़ेशन चालू करने के लिए कृपया एक सिंक ID दर्ज करें</string>
+    <string name="spotify_login_manual">मैनुअल लॉगिन</string>
+    <string name="spotify_login_manual_title">sp_dc कुकी से लॉगिन करें</string>
+    <string name="spotify_login_manual_instructions">यदि स्वचालित लॉगिन विफल हो (Android TV पर सामान्य), तो आप अपनी sp_dc कुकी का उपयोग कर सकते हैं।\n\n1. PC पर Chrome खोलें\n2. open.spotify.com पर जाएँ और साइन इन करें\n3. F12 → Application → Cookies दबाएँ\n4. \"sp_dc\" कुकी का मान कॉपी करें\n5. इसे नीचे पेस्ट करें</string>
+    <string name="spotify_login_manual_hint">अपनी sp_dc कुकी का मान यहाँ पेस्ट करें</string>
+    <string name="spotify_login_manual_invalid">अमान्य sp_dc कुकी। यह एक लंबा अल्फ़ान्यूमेरिक टेक्स्ट होना चाहिए (आमतौर पर \"AQ\" से शुरू होता है)।</string>
 </resources>

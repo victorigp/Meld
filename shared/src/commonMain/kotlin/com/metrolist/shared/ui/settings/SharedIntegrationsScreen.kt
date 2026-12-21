@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.api.ScrobbleApiException
 import com.metrolist.shared.api.ScrobbleFailureDisposition
 import com.meld.spotify.ui.spotifyPage
+import com.meld.spotifylyrics.spotifyLyricsSyncPage
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.api.lastfm.LastFmLoginFailure
 import com.metrolist.shared.api.lastfm.lastFmLoginFailure
@@ -785,6 +786,7 @@ private fun buildIntegrationsRegistry(
     }
 
     val spotifyPage = builder.spotifyPage(host.onSpotifySignIn)
+    val spotifyLyricsSyncPage = builder.spotifyLyricsSyncPage()
     host.deviceConnect?.let { builder.deviceConnectPage(it) }
     if (remoteApiSupported) {
         builder.remoteApiPage(host.onCopyText, host.onCopySensitiveText, host.onRequestLocalNetworkAccess, host.onMessage)
@@ -837,6 +839,7 @@ private fun buildIntegrationsRegistry(
         stringResource(Res.string.integrations),
         *listOfNotNull(
             spotifyPage,
+            spotifyLyricsSyncPage,
             SettingsPageId.DISCORD,
             SettingsPageId.SCROBBLING,
             SettingsPageId.DEVICE_CONNECT.takeIf { host.deviceConnect != null },

@@ -160,4 +160,20 @@
     <string name="meld_auto_order_description">将已点赞的歌曲和你的播放列表拖动到车机显示的顺序。新的播放列表会排在最后。</string>
     <string name="meld_liked_order_report">复制已点赞歌曲顺序的报告</string>
     <string name="meld_liked_order_report_description">用于反馈已点赞歌曲顺序的问题。报告只包含位置和日期：不含歌曲、艺人或账号。</string>
+    <string name="spotifylyrics_sync_integration">SpotifyLyrics Sync</string>
+    <string name="spotifylyrics_sync_enable">启用同步</string>
+    <string name="spotifylyrics_sync_enable_desc">将播放状态实时推送到你的 SpotifyLyrics 网页应用</string>
+    <string name="spotifylyrics_sync_id">同步 ID</string>
+    <string name="spotifylyrics_sync_id_hint">输入你的同步 ID</string>
+    <string name="spotifylyrics_sync_url">端点 URL</string>
+    <string name="spotifylyrics_sync_url_desc">接收播放状态的 URL</string>
+    <string name="spotifylyrics_sync_url_hint">https://your-app.vercel.app/api/meld-sync</string>
+    <string name="spotifylyrics_sync_status_active">正在同步播放</string>
+    <string name="spotifylyrics_sync_status_inactive">未同步</string>
+    <string name="spotifylyrics_sync_id_empty_warning">请输入同步 ID 以启用同步</string>
+    <string name="spotify_login_manual">手动登录</string>
+    <string name="spotify_login_manual_title">使用 sp_dc Cookie 登录</string>
+    <string name="spotify_login_manual_instructions">如果自动登录失败（在 Android TV 上较常见），可以使用 sp_dc Cookie。\n\n1. 在电脑上打开 Chrome\n2. 访问 open.spotify.com 并登录\n3. 按 F12 → Application → Cookies\n4. 复制 \"sp_dc\" Cookie 的值\n5. 粘贴到下方</string>
+    <string name="spotify_login_manual_hint">在此粘贴 sp_dc Cookie 值</string>
+    <string name="spotify_login_manual_invalid">无效的 sp_dc Cookie。应为较长的字母数字字符串（通常以 \"AQ\" 开头）。</string>
 </resources>

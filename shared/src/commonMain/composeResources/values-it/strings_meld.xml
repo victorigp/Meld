@@ -172,4 +172,20 @@
     <string name="meld_auto_order_description">Trascina Brani che ti piacciono e le tue playlist nell'ordine in cui l'auto deve mostrarli. Le playlist nuove vanno in fondo.</string>
     <string name="meld_liked_order_report">Copia un rapporto sull'ordine dei brani che ti piacciono</string>
     <string name="meld_liked_order_report_description">Per segnalare un errore nell'ordine dei brani che ti piacciono. Contiene solo posizioni e date: nessun brano, artista o account.</string>
+    <string name="spotifylyrics_sync_integration">SpotifyLyrics Sync</string>
+    <string name="spotifylyrics_sync_enable">Attiva sincronizzazione</string>
+    <string name="spotifylyrics_sync_enable_desc">Invia in tempo reale lo stato di riproduzione alla tua web app SpotifyLyrics</string>
+    <string name="spotifylyrics_sync_id">ID di sincronizzazione</string>
+    <string name="spotifylyrics_sync_id_hint">Inserisci il tuo ID di sincronizzazione</string>
+    <string name="spotifylyrics_sync_url">URL dell'endpoint</string>
+    <string name="spotifylyrics_sync_url_desc">L'URL a cui viene inviato lo stato di riproduzione</string>
+    <string name="spotifylyrics_sync_url_hint">https://your-app.vercel.app/api/meld-sync</string>
+    <string name="spotifylyrics_sync_status_active">Sincronizzazione in corso</string>
+    <string name="spotifylyrics_sync_status_inactive">Non sincronizzato</string>
+    <string name="spotifylyrics_sync_id_empty_warning">Inserisci un ID di sincronizzazione per attivare la sincronizzazione</string>
+    <string name="spotify_login_manual">Accesso manuale</string>
+    <string name="spotify_login_manual_title">Accesso con cookie sp_dc</string>
+    <string name="spotify_login_manual_instructions">Se l'accesso automatico non riesce (frequente su Android TV), puoi usare il cookie sp_dc.\n\n1. Apri Chrome su un PC\n2. Vai su open.spotify.com e accedi\n3. Premi F12 → Application → Cookies\n4. Copia il valore del cookie \"sp_dc\"\n5. Incollalo qui sotto</string>
+    <string name="spotify_login_manual_hint">Incolla qui il valore del cookie sp_dc</string>
+    <string name="spotify_login_manual_invalid">Cookie sp_dc non valido. Deve essere una lunga stringa alfanumerica (di solito inizia con \"AQ\").</string>
 </resources>

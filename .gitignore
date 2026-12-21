@@ -95,3 +95,6 @@ HANDOFF.md
 .opencode
 .mcp.json
 /*.flatpak
+
+# Local custom documentation
+chuleta_actualizacion.md
