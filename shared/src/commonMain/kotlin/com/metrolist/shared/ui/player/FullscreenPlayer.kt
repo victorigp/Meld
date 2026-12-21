@@ -87,6 +87,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.meld.player.OverlayLyricsView
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.album_art
@@ -154,7 +156,8 @@ fun FullscreenPlayerContent(
     var controlsVisible by remember { mutableStateOf(true) }
     var subtitleOffset by remember { mutableStateOf(IntOffset.Zero) }
 
-    val isSplitScreen = uiState.isLyricsVisible || uiState.isQueueVisible
+    val overlayLyrics = Settings.shared.overlayLyricsOnVideo && uiState.isLyricsVisible
+    val isSplitScreen = (uiState.isLyricsVisible && !overlayLyrics) || uiState.isQueueVisible
     val drawerVisibility = remember { MutableTransitionState(isSplitScreen) }
     drawerVisibility.targetState = isSplitScreen
     var queueClosing by remember { mutableStateOf(false) }
@@ -234,11 +237,15 @@ fun FullscreenPlayerContent(
                         url = currentSong.displayThumbnail,
                         contentDescription = stringResource(Res.string.album_art),
                         modifier =
-                            Modifier
-                                .fillMaxWidth(if (isSplitScreen) 1f else 0.8f)
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(28.dp))
-                                .shadow(24.dp, RoundedCornerShape(28.dp)),
+                            if (overlayLyrics) {
+                                Modifier.fillMaxSize()
+                            } else {
+                                Modifier
+                                    .fillMaxWidth(if (isSplitScreen) 1f else 0.8f)
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(28.dp))
+                                    .shadow(24.dp, RoundedCornerShape(28.dp))
+                            },
                         contentScale = ContentScale.Crop,
                     )
                 }
@@ -271,6 +278,47 @@ fun FullscreenPlayerContent(
                     visible = controlsVisible,
                     onVisibilityChange = { controlsVisible = it },
                     viewModel = viewModel,
+                    overlayContent =
+                        if (overlayLyrics) {
+                            {
+                                Box(
+                                    modifier =
+                                        (if (showVideoSurface) videoModifier else Modifier.fillMaxSize())
+                                            .background(Color.Black.copy(alpha = 0.48f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    OverlayLyricsView(
+                                        viewModel = viewModel,
+                                        lyrics = uiState.lyrics,
+                                        timingOffsetMs = uiState.lyricsOffsetMs,
+                                        onSeek = viewModel::seekToPosition,
+                                        isLoading = uiState.isLyricsLoading,
+                                        textColor = Color.White,
+                                        isCasting = isCasting,
+                                        isBuffering = isBuffering,
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
+                                        fallback = {
+                                            LyricsViewWithPosition(
+                                                viewModel = viewModel,
+                                                lyrics = uiState.lyrics,
+                                                songwriters = uiState.lyricsSongwriters,
+                                                agents = uiState.lyricsAgents,
+                                                provider = uiState.lyricsProvider,
+                                                timingOffsetMs = uiState.lyricsOffsetMs,
+                                                onSeek = viewModel::seekToPosition,
+                                                isLoading = uiState.isLyricsLoading,
+                                                textColor = Color.White,
+                                                isCasting = isCasting,
+                                                isBuffering = isBuffering,
+                                                modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 96.dp),
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        },
                 )
                 if (uiState.isSubtitleActive && !uiState.isLyricsVisible) {
                     SubtitleOverlay(
@@ -300,7 +348,7 @@ fun FullscreenPlayerContent(
                         },
                 ) {
                     Box(Modifier.fillMaxSize().graphicsLayer { applySheetBackContentTransform(backProgress.value) }) {
-                        if (uiState.isLyricsVisible) {
+                        if (uiState.isLyricsVisible && !overlayLyrics) {
                             Box(modifier = Modifier.padding(24.dp)) {
                                 LyricsViewWithPosition(
                                     viewModel = viewModel,
@@ -365,6 +413,7 @@ private fun FullscreenControlsOverlay(
     visible: Boolean,
     onVisibilityChange: (Boolean) -> Unit,
     viewModel: PlayerViewModel,
+    overlayContent: (@Composable () -> Unit)? = null,
 ) {
     val isTv = LocalIsTv.current
     val videoFocusRequester = remember { FocusRequester() }
@@ -427,6 +476,7 @@ private fun FullscreenControlsOverlay(
                     indication = null,
                 ) { onVisibilityChange(!visible) },
     ) {
+        overlayContent?.invoke()
         AnimatedVisibility(
             visible = visible,
             enter = fadeIn(),
