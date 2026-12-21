@@ -141,6 +141,12 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                     checked = settings.activeLyricsAboveArtwork,
                     enabled = settings.showLyricsOnPlayer,
                 ) { settings.activeLyricsAboveArtwork = it }
+                switch(
+                    id = "overlayLyricsOnVideo",
+                    title = stringResource(Res.string.meld_lyrics_overlay_on_video),
+                    description = stringResource(Res.string.meld_lyrics_overlay_on_video_desc),
+                    checked = settings.overlayLyricsOnVideo,
+                ) { settings.overlayLyricsOnVideo = it }
             }
             switch(
                 id = "hideStatusBar",

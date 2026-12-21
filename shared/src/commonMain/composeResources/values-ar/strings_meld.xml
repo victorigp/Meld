@@ -206,4 +206,6 @@
     <string name="spotify_login_manual_instructions">إذا فشل تسجيل الدخول التلقائي (شائع على Android TV)، يمكنك استخدام ملف تعريف الارتباط sp_dc.\n\n1. افتح Chrome على جهاز كمبيوتر\n2. انتقل إلى open.spotify.com وسجّل الدخول\n3. اضغط F12 ← Application ← Cookies\n4. انسخ قيمة ملف \"sp_dc\"\n5. الصقها أدناه</string>
     <string name="spotify_login_manual_hint">الصق قيمة ملف sp_dc هنا</string>
     <string name="spotify_login_manual_invalid">ملف sp_dc غير صالح. يجب أن يكون نصًا طويلًا من حروف وأرقام (يبدأ عادةً بـ \"AQ\").</string>
+    <string name="meld_lyrics_overlay_on_video">عرض الكلمات فوق الفيديو أو الغلاف</string>
+    <string name="meld_lyrics_overlay_on_video_desc">عرض كلمات الأغاني فوق الفيديو الموسيقي أو صورة الغلاف بدلاً من عرضها بجانبه في الوضع الأفقي وملء الشاشة</string>
 </resources>

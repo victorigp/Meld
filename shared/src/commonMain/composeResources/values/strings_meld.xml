@@ -227,4 +227,8 @@
     <string name="spotify_login_manual_hint">Paste your sp_dc cookie value here</string>
     <!-- Translators: Error shown when the pasted sp_dc cookie fails validation. -->
     <string name="spotify_login_manual_invalid">Invalid sp_dc cookie. It must be a long alphanumeric string (usually starting with \"AQ\").</string>
+    <!-- Translators: Lyrics setting to show lyrics overlaid directly on top of the music video or cover art instead of side by side. -->
+    <string name="meld_lyrics_overlay_on_video">Overlay lyrics on video or cover</string>
+    <!-- Translators: Description for the setting that overlays lyrics on top of the music video or cover art. -->
+    <string name="meld_lyrics_overlay_on_video_desc">Show lyrics on top of the music video or cover art instead of side by side in landscape and fullscreen</string>
 </resources>

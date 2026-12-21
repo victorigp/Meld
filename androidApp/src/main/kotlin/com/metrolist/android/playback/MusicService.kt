@@ -1693,8 +1693,14 @@ class MusicService :
                                 syncId = syncId,
                                 endpointUrl = effectiveUrl,
                             ).also { mgr ->
-                                mgr.positionSupplier = { player.getRealtimePositionMs() }
-                                mgr.durationSupplier = { player.duration.value }
+                                mgr.positionSupplier = {
+                                    castManager.state.value.takeIf { it.isConnected }?.positionMs
+                                        ?: player.getRealtimePositionMs()
+                                }
+                                mgr.durationSupplier = {
+                                    castManager.state.value.takeIf { it.isConnected }?.durationMs?.takeIf { it > 0L }
+                                        ?: player.duration.value
+                                }
                             }
                         if (player.isPlaying.value) {
                             spotifyLyricsSyncManager?.onPlayStateChanged(true, player.currentSong.value)

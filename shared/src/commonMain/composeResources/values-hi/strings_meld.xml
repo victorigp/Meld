@@ -182,4 +182,6 @@
     <string name="spotify_login_manual_instructions">यदि स्वचालित लॉगिन विफल हो (Android TV पर सामान्य), तो आप अपनी sp_dc कुकी का उपयोग कर सकते हैं।\n\n1. PC पर Chrome खोलें\n2. open.spotify.com पर जाएँ और साइन इन करें\n3. F12 → Application → Cookies दबाएँ\n4. \"sp_dc\" कुकी का मान कॉपी करें\n5. इसे नीचे पेस्ट करें</string>
     <string name="spotify_login_manual_hint">अपनी sp_dc कुकी का मान यहाँ पेस्ट करें</string>
     <string name="spotify_login_manual_invalid">अमान्य sp_dc कुकी। यह एक लंबा अल्फ़ान्यूमेरिक टेक्स्ट होना चाहिए (आमतौर पर \"AQ\" से शुरू होता है)।</string>
+    <string name="meld_lyrics_overlay_on_video">वीडियो या कवर के ऊपर लिरिक्स दिखाएँ</string>
+    <string name="meld_lyrics_overlay_on_video_desc">लैंडस्केप और फ़ुलस्क्रीन मोड में लिरिक्स को बगल में दिखाने के बजाय संगीत वीडियो या कवर इमेज के ऊपर दिखाएँ</string>
 </resources>

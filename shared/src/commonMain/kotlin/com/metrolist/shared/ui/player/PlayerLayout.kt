@@ -56,6 +56,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -115,9 +116,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.meld.player.OverlayLyricsView
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.enter_fullscreen
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.album_art
 import com.metrolist.shared.generated.resources.cast
@@ -295,8 +298,9 @@ internal fun TabletPlayerContent(
                 (maxWidth - horizontalPadding * 2).coerceAtLeast(0.dp),
             )
         val topButtonSize = 48.dp
+        val overlayLyrics = Settings.shared.overlayLyricsOnVideo && uiState.isLyricsVisible
         val lyricsFraction by animateFloatAsState(
-            targetValue = if (uiState.isLyricsVisible && !compactWidth) 1f else 0f,
+            targetValue = if (uiState.isLyricsVisible && !compactWidth && !overlayLyrics) 1f else 0f,
             animationSpec =
                 tween(
                     durationMillis = 300,
@@ -309,7 +313,7 @@ internal fun TabletPlayerContent(
         val drawerWidthPx = with(LocalDensity.current) { drawerWidth.toPx() }
         val drawerDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
         val contentHorizontalPadding = if (compactWidth) 0.dp else 32.dp
-        val contentMaxWidth = if (uiState.isLyricsVisible && !compactWidth) drawerWidth else 760.dp
+        val contentMaxWidth = if (uiState.isLyricsVisible && !compactWidth && !overlayLyrics) drawerWidth else 760.dp
 
         Box(
             modifier =
@@ -406,7 +410,7 @@ internal fun TabletPlayerContent(
                                 }
                             }
 
-                            if (compactWidth && uiState.isLyricsVisible) {
+                            if (compactWidth && uiState.isLyricsVisible && !overlayLyrics) {
                                 LyricsViewWithPosition(
                                     viewModel = viewModel,
                                     lyrics = uiState.lyrics,
@@ -431,7 +435,7 @@ internal fun TabletPlayerContent(
                                 }
                             } else if (currentSong?.displayThumbnail != null || showVideoSurface) {
                                 ArtworkSwipeBox(
-                                    enabled = artworkSwipeEnabled,
+                                    enabled = artworkSwipeEnabled && !overlayLyrics,
                                     sensitivity = artworkSwipeSensitivity,
                                     canNavigatePrevious = uiState.hasPreviousTrack(),
                                     canNavigateNext = uiState.canSkipNext,
@@ -451,7 +455,7 @@ internal fun TabletPlayerContent(
                                         Modifier
                                             .requiredSize(artworkSize)
                                             .artworkSeekGestures(
-                                                seekEnabled = !isListenTogetherGuest,
+                                                seekEnabled = !isListenTogetherGuest && !overlayLyrics,
                                                 stepMs = artworkSeekStepMs,
                                                 onTap = null,
                                                 tapLabel = null,
@@ -495,10 +499,61 @@ internal fun TabletPlayerContent(
                                             modifier = Modifier.requiredSize(artworkSize),
                                             cornerRadius = PlayerArtworkCornerRadius,
                                             fillContainer = true,
-                                            showControls = showVideoSurface,
+                                            showControls = showVideoSurface && !overlayLyrics,
                                             showPlaceholder = showVideoSurface,
                                             onFullscreenClick = onToggleFullscreen,
                                         )
+                                    }
+                                    if (overlayLyrics) {
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .requiredSize(artworkSize)
+                                                    .clip(RoundedCornerShape(PlayerArtworkCornerRadius))
+                                                    .background(Color.Black.copy(alpha = 0.5f)),
+                                        ) {
+                                            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                                                OverlayLyricsView(
+                                                    viewModel = viewModel,
+                                                    lyrics = uiState.lyrics,
+                                                    timingOffsetMs = uiState.lyricsOffsetMs,
+                                                    onSeek = viewModel::seekToPosition,
+                                                    isLoading = uiState.isLyricsLoading,
+                                                    textColor = Color.White,
+                                                    isCasting = castState.isConnected,
+                                                    isBuffering = castState.isBuffering,
+                                                    modifier = Modifier.weight(1f),
+                                                    fallback = {
+                                                        LyricsViewWithPosition(
+                                                            viewModel = viewModel,
+                                                            lyrics = uiState.lyrics,
+                                                            songwriters = uiState.lyricsSongwriters,
+                                                            agents = uiState.lyricsAgents,
+                                                            provider = uiState.lyricsProvider,
+                                                            timingOffsetMs = uiState.lyricsOffsetMs,
+                                                            onSeek = viewModel::seekToPosition,
+                                                            isLoading = uiState.isLyricsLoading,
+                                                            textColor = Color.White,
+                                                            isCasting = castState.isConnected,
+                                                            isBuffering = castState.isBuffering,
+                                                            modifier = Modifier.fillMaxSize(),
+                                                        )
+                                                    },
+                                                )
+                                                AnimatedVisibility(visible = showLyricsOffsetEditor) {
+                                                    LyricsOffsetEditor(
+                                                        offsetMs = uiState.lyricsOffsetMs,
+                                                        onOffsetChange = onLyricsOffsetChange,
+                                                        onDone = onDoneLyricsOffset,
+                                                        contentColor = Color.White,
+                                                    )
+                                                }
+                                            }
+                                            VideoOverlayFullscreenButton(
+                                                onClick = onToggleFullscreen,
+                                                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -709,7 +764,7 @@ internal fun TabletPlayerContent(
                             .fillMaxSize()
                             .padding(top = 72.dp, bottom = 24.dp, end = 32.dp, start = 8.dp),
                 ) {
-                    if ((!compactWidth && uiState.isLyricsVisible) || lyricsFraction > 0f) {
+                    if ((!compactWidth && uiState.isLyricsVisible && !overlayLyrics) || lyricsFraction > 0f) {
                         LyricsViewWithPosition(
                             viewModel = viewModel,
                             lyrics = uiState.lyrics,
@@ -736,6 +791,31 @@ internal fun TabletPlayerContent(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun VideoOverlayFullscreenButton(
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    if (onClick == null) return
+    FilledTonalIconButton(
+        onClick = onClick,
+        colors =
+            IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = Color.White.copy(alpha = 0.2f),
+                contentColor = Color.White,
+            ),
+        modifier = modifier.size(40.dp, 32.dp),
+        shapes = IconButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
+    ) {
+        Icon(
+            imageVector = MetrolistIcons.Default.Fullscreen,
+            contentDescription = stringResource(Res.string.enter_fullscreen),
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -1015,7 +1095,7 @@ internal fun LandscapePlayerContent(
     val isPlaybackLoading by viewModel.isPlaybackLoading.collectWhilePlayerActive()
     val volume by playerConnection?.volume?.collectWhilePlayerActive() ?: remember { mutableFloatStateOf(1f) }
     val canvasOverlay = overlayControls && usesCanvasThumbnail && !uiState.isLyricsVisible && !showVideoSurface
-    val lyricsBesideCover = overlayControls && lyricsExpanded
+    val lyricsBesideCover = overlayControls && lyricsExpanded && !Settings.shared.overlayLyricsOnVideo
     val chromeLayout = canvasOverlay || lyricsBesideCover
     val autoHideChrome =
         chromeLayout && isPlaying && LocalPlayerContentActive.current &&
@@ -1421,8 +1501,9 @@ internal fun LandscapePlayerContent(
                                     ((maxWidth - artworkSize) / 2).coerceAtLeast(0.dp),
                                 )
                             }
+                        val overlayLyrics = Settings.shared.overlayLyricsOnVideo && uiState.isLyricsVisible
                         AnimatedContent(
-                            targetState = uiState.isLyricsVisible,
+                            targetState = uiState.isLyricsVisible && !overlayLyrics,
                             transitionSpec = { fadeIn() togetherWith fadeOut() },
                             label = "landscapeLyricsToggle",
                             modifier = Modifier.fillMaxSize(),
@@ -1444,7 +1525,7 @@ internal fun LandscapePlayerContent(
                                 )
                             } else if (showVideoSurface || currentSong?.displayThumbnail != null) {
                                 ArtworkSwipeBox(
-                                    enabled = artworkSwipeEnabled,
+                                    enabled = artworkSwipeEnabled && !overlayLyrics,
                                     sensitivity = artworkSwipeSensitivity,
                                     canNavigatePrevious = uiState.hasPreviousTrack(),
                                     canNavigateNext = uiState.canSkipNext,
@@ -1473,7 +1554,7 @@ internal fun LandscapePlayerContent(
                                                 )
                                             }
                                         ).clipToBounds().artworkSeekGestures(
-                                            seekEnabled = !isListenTogetherGuest,
+                                            seekEnabled = !isListenTogetherGuest && !overlayLyrics,
                                             stepMs = artworkSeekStepMs,
                                             onTap = null,
                                             tapLabel = null,
@@ -1524,10 +1605,51 @@ internal fun LandscapePlayerContent(
                                             modifier = Modifier.requiredSize(artworkSize),
                                             cornerRadius = PlayerArtworkCornerRadius,
                                             fillContainer = true,
-                                            showControls = showVideoSurface,
+                                            showControls = showVideoSurface && !overlayLyrics,
                                             showPlaceholder = showVideoSurface,
                                             onFullscreenClick = onToggleFullscreen,
                                         )
+                                    }
+                                    if (overlayLyrics) {
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .requiredSize(artworkSize)
+                                                    .clip(RoundedCornerShape(PlayerArtworkCornerRadius))
+                                                    .background(Color.Black.copy(alpha = 0.5f)),
+                                        ) {
+                                            OverlayLyricsView(
+                                                viewModel = viewModel,
+                                                lyrics = uiState.lyrics,
+                                                timingOffsetMs = uiState.lyricsOffsetMs,
+                                                onSeek = viewModel::seekToPosition,
+                                                isLoading = uiState.isLyricsLoading,
+                                                textColor = Color.White,
+                                                isCasting = castState.isConnected,
+                                                isBuffering = castState.isBuffering,
+                                                modifier = Modifier.fillMaxSize().padding(16.dp),
+                                                fallback = {
+                                                    LyricsViewWithPosition(
+                                                        viewModel = viewModel,
+                                                        lyrics = uiState.lyrics,
+                                                        songwriters = uiState.lyricsSongwriters,
+                                                        agents = uiState.lyricsAgents,
+                                                        provider = uiState.lyricsProvider,
+                                                        timingOffsetMs = uiState.lyricsOffsetMs,
+                                                        onSeek = viewModel::seekToPosition,
+                                                        isLoading = uiState.isLyricsLoading,
+                                                        textColor = Color.White,
+                                                        isCasting = castState.isConnected,
+                                                        isBuffering = castState.isBuffering,
+                                                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                                                    )
+                                                },
+                                            )
+                                            VideoOverlayFullscreenButton(
+                                                onClick = onToggleFullscreen,
+                                                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1588,7 +1710,8 @@ internal fun LandscapePlayerContent(
                 }
                 return@Row
             }
-            if (lyricsExpanded || canvasOverlay) return@Row
+            val overlayLyricsOnVideo = Settings.shared.overlayLyricsOnVideo && uiState.isLyricsVisible
+            if ((lyricsExpanded && !overlayLyricsOnVideo) || canvasOverlay) return@Row
 
             Column(
                 modifier =
