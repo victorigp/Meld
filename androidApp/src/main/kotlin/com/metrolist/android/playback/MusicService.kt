@@ -742,6 +742,7 @@ class MusicService :
                 streamResolver = streamResolver,
                 fetchPlaybackResource = { song, wantVideo -> fetchPlaybackResource(song, wantVideo).resource },
                 onError = ::showPlaybackErrorToast,
+                onInfo = PlaybackSnackbarEvents::emit,
                 hasCachedAudio = audioCacheManager::hasCachedAudio,
             )
         player.onPreloadedPlaybackCommitted = videoMode::onPreloadedPlaybackCommitted
@@ -3634,6 +3635,10 @@ class MusicService :
     fun setVideoMode(wantVideo: Boolean) = videoMode.setVideoMode(wantVideo)
 
     fun changeMusicVideoResolution(quality: MusicVideoQuality) = videoMode.changeMusicVideoResolution(quality)
+
+    fun nextMusicVideo() = videoMode.nextMusicVideo()
+
+    fun resetMusicVideo() = videoMode.resetMusicVideo()
 
     private suspend fun <T> withQueueLoading(
         isPlaybackLoading: Boolean = false,

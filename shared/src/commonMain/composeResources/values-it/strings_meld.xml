@@ -190,4 +190,10 @@
     <string name="spotify_login_manual_invalid">Cookie sp_dc non valido. Deve essere una lunga stringa alfanumerica (di solito inizia con \"AQ\").</string>
     <string name="meld_lyrics_overlay_on_video">Sovrapponi testo al video o copertina</string>
     <string name="meld_lyrics_overlay_on_video_desc">Mostra il testo sopra il video musicale o la copertina invece che affiancato in orizzontale e a schermo intero</string>
+    <string name="meld_next_music_video">Video successivo</string>
+    <string name="meld_next_music_video_not_found">Nessun altro video trovato per questo brano</string>
+    <string name="meld_next_music_video_error">Impossibile caricare un altro video</string>
+    <string name="meld_music_video_reset">Video iniziale ripristinato</string>
+    <string name="meld_lyrics_offset_decrease">Ritarda testo di 50 ms</string>
+    <string name="meld_lyrics_offset_increase">Anticipa testo di 50 ms</string>
 </resources>

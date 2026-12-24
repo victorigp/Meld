@@ -1,5 +1,6 @@
 package com.metrolist.shared.api.musicvideo
 
+import com.meld.player.MusicVideoOverrides
 import com.metrolist.shared.model.AlbumPage
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.MusicVideoType
@@ -179,6 +180,16 @@ class MusicVideoResolver(
         generation: Long,
     ): MusicVideoResult {
         YtLogger.d(TAG, "resolveMusicVideo start")
+        MusicVideoOverrides.get(song.id)?.takeIf { it != song.id }?.let { overrideVideoId ->
+            val targetSong =
+                cacheMutex.withLock { resolvedSongs[overrideVideoId] }
+                    ?: runCatching { songLookup(overrideVideoId) }.getOrNull()
+            return MusicVideoResult.Found(
+                videoId = overrideVideoId,
+                source = CounterpartResolutionSource.HEURISTIC,
+                targetSong = targetSong,
+            )
+        }
         val cachedResult = cachedMusicVideoResult(song)
         if (cachedResult is MusicVideoResult.Found) return cachedResult
         lookupAuthoritative(song, generation).getOrNull()?.let { counterpart ->

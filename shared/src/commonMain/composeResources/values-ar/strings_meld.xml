@@ -208,4 +208,10 @@
     <string name="spotify_login_manual_invalid">ملف sp_dc غير صالح. يجب أن يكون نصًا طويلًا من حروف وأرقام (يبدأ عادةً بـ \"AQ\").</string>
     <string name="meld_lyrics_overlay_on_video">عرض الكلمات فوق الفيديو أو الغلاف</string>
     <string name="meld_lyrics_overlay_on_video_desc">عرض كلمات الأغاني فوق الفيديو الموسيقي أو صورة الغلاف بدلاً من عرضها بجانبه في الوضع الأفقي وملء الشاشة</string>
+    <string name="meld_next_music_video">الفيديو التالي</string>
+    <string name="meld_next_music_video_not_found">لم يتم العثور على مقاطع فيديو أخرى لهذه الأغنية</string>
+    <string name="meld_next_music_video_error">تعذّر تحميل فيديو آخر</string>
+    <string name="meld_music_video_reset">تمت استعادة الفيديو الأصلي</string>
+    <string name="meld_lyrics_offset_decrease">تأخير الكلمات بمقدار 50 مللي ثانية</string>
+    <string name="meld_lyrics_offset_increase">تقديم الكلمات بمقدار 50 مللي ثانية</string>
 </resources>

@@ -190,4 +190,10 @@
     <string name="spotify_login_manual_invalid">Cookie sp_dc inválida. Debe ser un texto largo alfanumérico (normalmente empieza por \"AQ\").</string>
     <string name="meld_lyrics_overlay_on_video">Superponer letras en vídeo o portada</string>
     <string name="meld_lyrics_overlay_on_video_desc">Muestra las letras encima del vídeo musical o de la portada en lugar de al lado en modo horizontal y pantalla completa</string>
+    <string name="meld_next_music_video">Siguiente vídeo</string>
+    <string name="meld_next_music_video_not_found">No se encontraron otros vídeos para esta canción</string>
+    <string name="meld_next_music_video_error">No se pudo cargar otro vídeo</string>
+    <string name="meld_music_video_reset">Vídeo inicial restaurado</string>
+    <string name="meld_lyrics_offset_decrease">Retrasar letra 50 ms</string>
+    <string name="meld_lyrics_offset_increase">Adelantar letra 50 ms</string>
 </resources>

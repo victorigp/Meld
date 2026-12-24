@@ -168,6 +168,14 @@ class AndroidPlaybackController(
         connection.setVideoMode(wantVideo)
     }
 
+    override fun nextMusicVideo() {
+        connection.nextMusicVideo()
+    }
+
+    override fun resetMusicVideo() {
+        connection.resetMusicVideo()
+    }
+
     override fun startCastDiscovery() {
         connection.startCastDiscovery()
     }

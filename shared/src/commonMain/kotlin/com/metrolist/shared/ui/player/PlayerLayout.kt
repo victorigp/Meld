@@ -117,6 +117,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.meld.player.OverlayLyricsView
+import com.meld.player.VideoOverlayActionBar
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.generated.resources.Res
@@ -556,11 +557,24 @@ internal fun TabletPlayerContent(
                                                     )
                                                 }
                                             }
-                                            VideoOverlayFullscreenButton(
-                                                onClick = onToggleFullscreen,
+                                            VideoOverlayActionBar(
+                                                showLyricsOffsetControls = uiState.isLyricsVisible,
+                                                offsetMs = uiState.lyricsOffsetMs,
+                                                onOffsetChange = onLyricsOffsetChange,
+                                                onFullscreenClick = onToggleFullscreen,
+                                                showFullscreenButton = true,
                                                 modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
                                             )
                                         }
+                                    } else if (uiState.isLyricsVisible) {
+                                        VideoOverlayActionBar(
+                                            showLyricsOffsetControls = true,
+                                            offsetMs = uiState.lyricsOffsetMs,
+                                            onOffsetChange = onLyricsOffsetChange,
+                                            onFullscreenClick = onToggleFullscreen,
+                                            showFullscreenButton = !showVideoSurface,
+                                            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                                        )
                                     }
                                 }
                             }
@@ -1658,11 +1672,24 @@ internal fun LandscapePlayerContent(
                                                     )
                                                 },
                                             )
-                                            VideoOverlayFullscreenButton(
-                                                onClick = onToggleFullscreen,
+                                            VideoOverlayActionBar(
+                                                showLyricsOffsetControls = uiState.isLyricsVisible,
+                                                offsetMs = uiState.lyricsOffsetMs,
+                                                onOffsetChange = onLyricsOffsetChange,
+                                                onFullscreenClick = onToggleFullscreen,
+                                                showFullscreenButton = true,
                                                 modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
                                             )
                                         }
+                                    } else if (uiState.isLyricsVisible) {
+                                        VideoOverlayActionBar(
+                                            showLyricsOffsetControls = true,
+                                            offsetMs = uiState.lyricsOffsetMs,
+                                            onOffsetChange = onLyricsOffsetChange,
+                                            onFullscreenClick = onToggleFullscreen,
+                                            showFullscreenButton = !showVideoSurface,
+                                            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                                        )
                                     }
                                 }
                             }

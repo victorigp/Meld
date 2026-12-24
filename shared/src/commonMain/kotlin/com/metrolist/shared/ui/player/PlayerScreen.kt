@@ -168,6 +168,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.meld.player.OverlayLyricsView
+import com.meld.player.VideoOverlayActionBar
 import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.cast.CastState
@@ -2734,11 +2735,24 @@ fun PlayerScreen(
                                                                     )
                                                                 },
                                                             )
-                                                            VideoOverlayFullscreenButton(
-                                                                onClick = onToggleFullscreen,
+                                                            VideoOverlayActionBar(
+                                                                showLyricsOffsetControls = uiState.isLyricsVisible,
+                                                                offsetMs = uiState.lyricsOffsetMs,
+                                                                onOffsetChange = { offset -> currentSong?.let { viewModel.setLyricsOffset(it.id, offset) } },
+                                                                onFullscreenClick = onToggleFullscreen,
+                                                                showFullscreenButton = true,
                                                                 modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
                                                             )
                                                         }
+                                                    } else if (uiState.isLyricsVisible) {
+                                                        VideoOverlayActionBar(
+                                                            showLyricsOffsetControls = true,
+                                                            offsetMs = uiState.lyricsOffsetMs,
+                                                            onOffsetChange = { offset -> currentSong?.let { viewModel.setLyricsOffset(it.id, offset) } },
+                                                            onFullscreenClick = onToggleFullscreen,
+                                                            showFullscreenButton = !showVideoSurface,
+                                                            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                                                        )
                                                     }
                                                 }
 

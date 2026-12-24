@@ -137,6 +137,10 @@ interface PlayerSession {
 
     fun changeMusicVideoResolution(quality: MusicVideoQuality)
 
+    fun nextMusicVideo() = Unit
+
+    fun resetMusicVideo() = Unit
+
     fun startSleepTimer(
         durationMs: Long,
         fadeOut: Boolean,

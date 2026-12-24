@@ -190,4 +190,10 @@
     <string name="spotify_login_manual_invalid">Cookie sp_dc invalide. Il doit s'agir d'une longue chaîne alphanumérique (commençant généralement par \"AQ\").</string>
     <string name="meld_lyrics_overlay_on_video">Superposer les paroles sur la vidéo ou la pochette</string>
     <string name="meld_lyrics_overlay_on_video_desc">Affiche les paroles par-dessus le clip vidéo ou la pochette au lieu de côte à côte en paysage et plein écran</string>
+    <string name="meld_next_music_video">Vidéo suivante</string>
+    <string name="meld_next_music_video_not_found">Aucune autre vidéo trouvée pour ce titre</string>
+    <string name="meld_next_music_video_error">Impossible de charger une autre vidéo</string>
+    <string name="meld_music_video_reset">Vidéo initiale restaurée</string>
+    <string name="meld_lyrics_offset_decrease">Retarder les paroles de 50 ms</string>
+    <string name="meld_lyrics_offset_increase">Avancer les paroles de 50 ms</string>
 </resources>

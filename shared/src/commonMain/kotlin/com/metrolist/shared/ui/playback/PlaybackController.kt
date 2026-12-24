@@ -274,6 +274,10 @@ interface PlaybackController {
 
     fun setVideoMode(wantVideo: Boolean) = Unit
 
+    fun nextMusicVideo() = Unit
+
+    fun resetMusicVideo() = Unit
+
     fun reportVideoPlaybackFailure() = setVideoMode(false)
 
     val addManualCastDevice: ((String) -> Unit)? get() = null

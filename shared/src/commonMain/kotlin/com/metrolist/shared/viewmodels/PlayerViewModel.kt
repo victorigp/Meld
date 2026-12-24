@@ -1322,6 +1322,14 @@ class PlayerViewModel(
         playerConnection.setVideoMode(wantVideo)
     }
 
+    fun nextMusicVideo() {
+        playerConnection.nextMusicVideo()
+    }
+
+    fun resetMusicVideo() {
+        playerConnection.resetMusicVideo()
+    }
+
     fun toggleFullscreen() {
         _uiState.value = _uiState.value.copy(isFullscreen = !_uiState.value.isFullscreen)
     }

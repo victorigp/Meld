@@ -96,6 +96,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meld.player.OverlayLyricsView
+import com.meld.player.VideoOverlayActionBar
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.album_art
@@ -674,6 +675,17 @@ private fun FullscreenControlsOverlay(
                                 onCastClick = onOpenCast.takeIf { canControlPlayback },
                                 isCasting = isCasting,
                                 touchTarget = 40.dp,
+                            )
+                        }
+
+                        if (uiState.isLyricsVisible) {
+                            VideoOverlayActionBar(
+                                showLyricsOffsetControls = true,
+                                offsetMs = uiState.lyricsOffsetMs,
+                                onOffsetChange = { offset -> currentSong?.let { viewModel.setLyricsOffset(it.id, offset) } },
+                                onFullscreenClick = null,
+                                showFullscreenButton = false,
+                                modifier = Modifier.padding(end = 6.dp),
                             )
                         }
 

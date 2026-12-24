@@ -231,4 +231,16 @@
     <string name="meld_lyrics_overlay_on_video">Overlay lyrics on video or cover</string>
     <!-- Translators: Description for the setting that overlays lyrics on top of the music video or cover art. -->
     <string name="meld_lyrics_overlay_on_video_desc">Show lyrics on top of the music video or cover art instead of side by side in landscape and fullscreen</string>
+    <!-- Translators: Action button in the player controls to cycle to the next matching YouTube music video for the current song. -->
+    <string name="meld_next_music_video">Next video</string>
+    <!-- Translators: Message shown when no alternative YouTube music video is found for the current song. -->
+    <string name="meld_next_music_video_not_found">No other videos found for this song</string>
+    <!-- Translators: Message shown when searching for the next YouTube music video fails. -->
+    <string name="meld_next_music_video_error">Could not load another video</string>
+    <!-- Translators: Message shown when resetting back to the initial/default YouTube music video. -->
+    <string name="meld_music_video_reset">Restored initial video</string>
+    <!-- Translators: Accessibility label for the quick -50 ms lyrics offset button on the video/cover overlay. -->
+    <string name="meld_lyrics_offset_decrease">Delay lyrics by 50 ms</string>
+    <!-- Translators: Accessibility label for the quick +50 ms lyrics offset button on the video/cover overlay. -->
+    <string name="meld_lyrics_offset_increase">Advance lyrics by 50 ms</string>
 </resources>

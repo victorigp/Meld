@@ -2,14 +2,20 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -20,9 +26,18 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -34,17 +49,24 @@ import com.metrolist.shared.generated.resources.cast
 import com.metrolist.shared.generated.resources.device_connect_title
 import com.metrolist.shared.generated.resources.fullscreen
 import com.metrolist.shared.generated.resources.lyrics
+import com.metrolist.shared.generated.resources.meld_next_music_video
 import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.sleep_timer
 import com.metrolist.shared.generated.resources.subtitles
 import com.metrolist.shared.generated.resources.video_viewer
 import com.metrolist.shared.model.RepeatMode
+import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.haptics.HapticEvent
+import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.tv.tvFocusHighlight
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -83,6 +105,9 @@ fun PlayerConnectedButtonGroup(
 ) {
     val iconSize = if (compact) 20.dp else 24.dp
     val buttonWidth = playerGroupButtonWidth(touchTarget)
+    val playerSession = LocalPlayerSession.current
+    val isVideoModeActive by playerSession?.isVideoModeActive?.collectAsState() ?: remember { mutableStateOf(false) }
+    val isVideoModeResolving by playerSession?.isVideoModeResolving?.collectAsState() ?: remember { mutableStateOf(false) }
 
     val actions =
         listOfNotNull(
@@ -125,6 +150,18 @@ fun PlayerConnectedButtonGroup(
                     checked = repeatMode != RepeatMode.OFF,
                 )
             },
+            playerSession
+                ?.takeIf { onRepeatClick != null && isVideoModeActive && Settings.shared.musicVideoPlaybackEnabled }
+                ?.let { session ->
+                    PlayerControlAction(
+                        icon = MetrolistIcons.Outlined.SmartDisplay,
+                        contentDescription = stringResource(Res.string.meld_next_music_video),
+                        onClick = session::nextMusicVideo,
+                        onLongClick = session::resetMusicVideo,
+                        checked = false,
+                        enabled = !isVideoModeResolving,
+                    )
+                },
             onCastClick?.takeIf { !LocalIsTv.current && Settings.shared.isPlayerCastButtonVisible }?.let {
                 PlayerControlAction(
                     icon = MetrolistIcons.Outlined.Cast,
@@ -187,13 +224,50 @@ fun PlayerConnectedButtonGroup(
                 buttonGroupContent = {
                     val leading = index == 0
                     val trailing = index == actions.lastIndex
+                    val onLongClick = action.onLongClick
+                    val interactionSource = remember { MutableInteractionSource() }
+                    var longPressTriggered by remember { mutableStateOf(false) }
+                    val currentOnLongClick by rememberUpdatedState(onLongClick)
+                    val viewConfiguration = LocalViewConfiguration.current
+                    val haptics = rememberMetrolistHaptics()
+                    LaunchedEffect(interactionSource, onLongClick != null) {
+                        if (onLongClick == null) return@LaunchedEffect
+                        var longPressJob: Job? = null
+                        interactionSource.interactions.collect { interaction ->
+                            when (interaction) {
+                                is PressInteraction.Press -> {
+                                    longPressTriggered = false
+                                    longPressJob?.cancel()
+                                    longPressJob =
+                                        launch {
+                                            delay(viewConfiguration.longPressTimeoutMillis)
+                                            longPressTriggered = true
+                                            haptics.perform(HapticEvent.LONG_PRESS)
+                                            currentOnLongClick?.invoke()
+                                        }
+                                }
+
+                                is PressInteraction.Release, is PressInteraction.Cancel -> {
+                                    longPressJob?.cancel()
+                                    longPressJob = null
+                                }
+                            }
+                        }
+                    }
                     PlayerGroupToggleButton(
                         checked = action.checked == true,
-                        onCheckedChange = { action.onClick() },
+                        onCheckedChange = {
+                            if (longPressTriggered) {
+                                longPressTriggered = false
+                            } else {
+                                action.onClick()
+                            }
+                        },
                         leading = leading,
                         trailing = trailing,
                         height = touchTarget,
                         enabled = action.enabled,
+                        interactionSource = if (onLongClick != null) interactionSource else null,
                         contentPadding =
                             if (action.text != null) {
                                 PaddingValues(horizontal = 8.dp)
@@ -213,6 +287,31 @@ fun PlayerConnectedButtonGroup(
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                             )
+                        } else if (onLongClick != null) {
+                            Box(modifier = Modifier.size(iconSize)) {
+                                Icon(
+                                    imageVector = action.icon,
+                                    contentDescription = action.contentDescription,
+                                    modifier = Modifier.size(iconSize),
+                                )
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .offset(x = 3.dp, y = 3.dp)
+                                            .size(12.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = MetrolistIcons.Filled.Refresh,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(9.dp).rotate(45f),
+                                    )
+                                }
+                            }
                         } else {
                             Icon(
                                 imageVector = action.icon,
