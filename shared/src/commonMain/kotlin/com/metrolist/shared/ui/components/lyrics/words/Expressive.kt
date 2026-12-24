@@ -138,6 +138,7 @@ internal fun ExpressiveWordAnimation(
     romanizedText: String? = null,
     showSyllableRomanization: Boolean = false,
     prewarmMasks: Boolean = isActiveLine,
+    unlitTextColor: Color? = null,
 ) {
     val useOgRtlEngine = remember(mainText) { mainText.containsRtl() || mainText.containsJoinedIndic() }
     if (useOgRtlEngine) {
@@ -156,6 +157,7 @@ internal fun ExpressiveWordAnimation(
             romanizedWords = romanizedWords,
             romanizedText = romanizedText,
             showSyllableRomanization = showSyllableRomanization,
+            unlitTextColor = unlitTextColor,
         )
         return
     }
@@ -573,7 +575,8 @@ internal fun ExpressiveWordAnimation(
             val padOffset = Offset(extraPaddingPx, extraPaddingPx)
             val unfocusedAlphaVal = focusedAlpha()
             val litColor = lerp(lineColor(), litColorCache.get(expressiveAccent, 1f), exitOpacity.value)
-            val unlitColor = lerp(lineColor(), unlitColorCache.get(expressiveAccent, unfocusedAlphaVal), exitOpacity.value)
+            val unlitColor = lerp(lineColor(), unlitColorCache.get(unlitTextColor ?: expressiveAccent, unfocusedAlphaVal), exitOpacity.value)
+            val baseShadow = lyricStyle.shadow ?: LyricsClearShadow
             val pastBrush = pastBrushCache.get(litColor)
             val unlitBrush = unlitBrushCache.get(unlitColor)
 
@@ -584,7 +587,7 @@ internal fun ExpressiveWordAnimation(
                         textLayoutResult = textLayoutResult,
                         topLeft = padOffset,
                         color = inactiveLineColor,
-                        shadow = LyricsClearShadow,
+                        shadow = baseShadow,
                     )
                 } else {
                     val inactiveBrush = unlitBrushCache.get(inactiveLineColor)
@@ -871,7 +874,7 @@ internal fun ExpressiveWordAnimation(
                         drawText(
                             textLayoutResult = letterLayouts[i],
                             brush = glyphBrush,
-                            shadow = LyricsClearShadow,
+                            shadow = baseShadow,
                         )
                     }
                 }
@@ -964,6 +967,7 @@ private fun OgRtlExpressiveWordAnimation(
     romanizedWords: List<WordTimestamp>? = null,
     romanizedText: String? = null,
     showSyllableRomanization: Boolean = false,
+    unlitTextColor: Color? = null,
 ) {
     val currentPositionProvider by rememberUpdatedState(positionProvider)
     val density = LocalDensity.current
@@ -1223,7 +1227,8 @@ private fun OgRtlExpressiveWordAnimation(
                 }
 
             val litColor = litColorCache.get(expressiveAccent, 1f)
-            val unlitColor = unlitColorCache.get(expressiveAccent, focusedAlpha())
+            val unlitColor = unlitColorCache.get(unlitTextColor ?: expressiveAccent, focusedAlpha())
+            val baseShadow = lyricStyle.shadow ?: LyricsClearShadow
             val pastColor = if (curColorState <= 0f) litColor else lerp(litColor, unlitColor, curColorState)
             val lineColorValue = if (showActiveWipe) Color.Unspecified else lineColor()
             val inactiveBrush =
@@ -1276,7 +1281,7 @@ private fun OgRtlExpressiveWordAnimation(
                         vc = vc,
                         topLeft = topLeft,
                         brush = inactiveBrush,
-                        shadow = LyricsClearShadow,
+                        shadow = baseShadow,
                     )
                 } else {
                     drawWipeText(
@@ -1298,7 +1303,7 @@ private fun OgRtlExpressiveWordAnimation(
                         litColor = litColor,
                         unlitColor = clusterUnlitColor,
                         wipe = wipeScratch,
-                        shadow = LyricsClearShadow,
+                        shadow = baseShadow,
                     )
                 }
             }

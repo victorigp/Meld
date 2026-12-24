@@ -73,6 +73,7 @@ internal fun AppleWordAnimation(
     romanizedText: String? = null,
     showSyllableRomanization: Boolean = false,
     prewarmMasks: Boolean = isActiveLine,
+    unlitTextColor: Color? = null,
 ) {
     val currentPositionProvider by rememberUpdatedState(positionProvider)
     val density = LocalDensity.current
@@ -773,7 +774,8 @@ internal fun AppleWordAnimation(
                     0f
                 }
             val litColor = litColorCache.get(expressiveAccent, 1f)
-            val unlitColor = unlitColorCache.get(expressiveAccent, focusedAlpha())
+            val unlitColor = unlitColorCache.get(unlitTextColor ?: expressiveAccent, focusedAlpha())
+            val baseShadow = lyricStyle.shadow ?: LyricsClearShadow
             val pastColor = if (curColorState <= 0f) litColor else lerp(litColor, unlitColor, curColorState)
             val lineColorValue = if (showActiveWipe) Color.Unspecified else lineColor()
             val inactiveBrush =
@@ -907,7 +909,7 @@ internal fun AppleWordAnimation(
                 val isScaling = cdScale != 1.0f
                 val isElevating = clusterIsYMoving[idx]
                 val isAnimating = (showActiveWipe || heavyGrowing) && (isScaling || isElevating)
-                val mask = if (isAnimating) maskCache?.peek(idx) else null
+                val mask = if (isAnimating && lyricStyle.shadow == null) maskCache?.peek(idx) else null
                 if (mask == null || maskCache == null) {
                     if (isScaling) {
                         withTransform({
@@ -923,7 +925,7 @@ internal fun AppleWordAnimation(
                                     vc = vc,
                                     topLeft = Offset.Zero,
                                     brush = inactiveBrush,
-                                    shadow = LyricsClearShadow,
+                                    shadow = baseShadow,
                                 )
                             } else {
                                 drawWipeText(
@@ -945,7 +947,7 @@ internal fun AppleWordAnimation(
                                     litColor = litColor,
                                     unlitColor = unlitColor,
                                     wipe = wipeScratch,
-                                    shadow = LyricsClearShadow,
+                                    shadow = baseShadow,
                                 )
                             }
                         }
@@ -955,7 +957,7 @@ internal fun AppleWordAnimation(
                                 vc = vc,
                                 topLeft = topLeft,
                                 brush = inactiveBrush,
-                                shadow = LyricsClearShadow,
+                                shadow = baseShadow,
                             )
                         } else {
                             drawWipeText(
@@ -977,7 +979,7 @@ internal fun AppleWordAnimation(
                                 litColor = litColor,
                                 unlitColor = unlitColor,
                                 wipe = wipeScratch,
-                                shadow = LyricsClearShadow,
+                                shadow = baseShadow,
                             )
                         }
                     }

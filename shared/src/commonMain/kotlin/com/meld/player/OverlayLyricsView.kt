@@ -28,8 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -46,12 +47,10 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.playback.PlaybackSeekSource
-import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.lyrics.InlineLyricsLine
 import com.metrolist.shared.ui.components.lyrics.LYRICS_LINE_HORIZONTAL_PADDING
 import com.metrolist.shared.ui.components.lyrics.rememberCaptionLyricsPositionState
-import com.metrolist.shared.ui.components.lyrics.resolveLyricsTextColor
 import com.metrolist.shared.ui.components.lyrics.words.LocalLyricsAnimationVisible
 import com.metrolist.shared.ui.player.LocalPlayerPositionActive
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -122,11 +121,8 @@ fun OverlayLyricsView(
             }
         }
 
-    val resolvedTextColor = resolveLyricsTextColor(textColor)
-    val isPlusLighter =
-        Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.LIQUID &&
-            Settings.shared.lyricsPlusLighter &&
-            resolvedTextColor.luminance() > 0.5f
+    val resolvedTextColor = Color.White
+    val isPlusLighter = false
     val bodyStyle = MaterialTheme.typography.bodyLarge
     val baseLyricsTextSize = Settings.shared.lyricsTextSize.coerceAtLeast(1f)
     val lyricsLineSpacing = Settings.shared.lyricsLineSpacing
@@ -322,6 +318,12 @@ private fun OverlayScaledLyricsLine(
             }
 
         val multiplier = (fittedSizeSp / baseLyricsTextSize).coerceAtLeast(0.1f)
+        val overlayShadow =
+            remember(density, isActive) {
+                val offsetPx = with(density) { (if (isActive) 2.dp else 1.5.dp).toPx() }
+                val blurPx = with(density) { (if (isActive) 6.dp else 4.dp).toPx() }
+                Shadow(color = Color.Black, offset = Offset(offsetPx, offsetPx), blurRadius = blurPx)
+            }
         InlineLyricsLine(
             entry = entry,
             isActive = isActive,
@@ -337,10 +339,14 @@ private fun OverlayScaledLyricsLine(
             textMeasurer = textMeasurer,
             isPlaying = isPlaying,
             isPlusLighter = isPlusLighter,
+            forceOpaque = true,
+            karaokeLitColor = OVERLAY_KARAOKE_LIT_COLOR,
+            textShadow = overlayShadow,
         )
     }
 }
 
+private val OVERLAY_KARAOKE_LIT_COLOR = Color(0xFF1ED760)
 private const val MAX_CURRENT_FONT_SIZE_SP = 240f
 private const val MIN_CURRENT_FONT_SIZE_SP = 12f
 private const val MIN_NEXT_FONT_SIZE_SP = 10f

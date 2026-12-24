@@ -65,6 +65,7 @@ fun WordLevelLyrics(
             Settings.shared.lyricsSyllableRomanizationEnabled &&
             (!Settings.shared.lyricsRomanizeAsMain || Settings.shared.lyricsShowOriginalLyrics),
     prewarmMasks: Boolean = isActiveLine,
+    unlitTextColor: Color? = null,
 ) {
     val vocalRange = remember(words) { lyricsWordAnimationRangeMs(words) }
     // Scroll focus can leave a row before its last word finishes.
@@ -91,6 +92,7 @@ fun WordLevelLyrics(
                 romanizedText = romanizedText,
                 showSyllableRomanization = showSyllableRomanization,
                 prewarmMasks = prewarmMasks,
+                unlitTextColor = unlitTextColor,
             )
         }
 
@@ -111,6 +113,7 @@ fun WordLevelLyrics(
                 romanizedText = romanizedText,
                 showSyllableRomanization = showSyllableRomanization,
                 prewarmMasks = prewarmMasks,
+                unlitTextColor = unlitTextColor,
             )
         }
 
@@ -132,6 +135,7 @@ fun WordLevelLyrics(
                 romanizedText = romanizedText,
                 showSyllableRomanization = showSyllableRomanization,
                 prewarmMasks = prewarmMasks,
+                unlitTextColor = unlitTextColor,
             )
         }
 
@@ -150,6 +154,7 @@ fun WordLevelLyrics(
                 romanizedWords = romanizedWords,
                 romanizedText = romanizedText,
                 showSyllableRomanization = showSyllableRomanization,
+                unlitTextColor = unlitTextColor,
             )
         }
 
