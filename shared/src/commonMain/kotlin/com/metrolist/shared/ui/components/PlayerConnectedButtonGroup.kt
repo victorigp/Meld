@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -43,12 +44,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.meld.player.LocalLyricsCycleActions
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.active
 import com.metrolist.shared.generated.resources.cast
 import com.metrolist.shared.generated.resources.device_connect_title
 import com.metrolist.shared.generated.resources.fullscreen
 import com.metrolist.shared.generated.resources.lyrics
+import com.metrolist.shared.generated.resources.meld_next_lyrics
 import com.metrolist.shared.generated.resources.meld_next_music_video
 import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.shuffle
@@ -108,6 +111,7 @@ fun PlayerConnectedButtonGroup(
     val playerSession = LocalPlayerSession.current
     val isVideoModeActive by playerSession?.isVideoModeActive?.collectAsState() ?: remember { mutableStateOf(false) }
     val isVideoModeResolving by playerSession?.isVideoModeResolving?.collectAsState() ?: remember { mutableStateOf(false) }
+    val lyricsCycleActions = LocalLyricsCycleActions.current
 
     val actions =
         listOfNotNull(
@@ -159,7 +163,20 @@ fun PlayerConnectedButtonGroup(
                         onClick = session::nextMusicVideo,
                         onLongClick = session::resetMusicVideo,
                         checked = false,
-                        enabled = !isVideoModeResolving,
+                        // Keep focusable on TV while resolving so focus is never dropped into the void.
+                        enabled = true,
+                    )
+                },
+            lyricsCycleActions
+                ?.takeIf { onRepeatClick != null && isLyricsActive }
+                ?.let { cycle ->
+                    PlayerControlAction(
+                        icon = MetrolistIcons.Default.Lyrics,
+                        contentDescription = stringResource(Res.string.meld_next_lyrics),
+                        onClick = cycle.onNextLyrics,
+                        onLongClick = cycle.onResetLyrics,
+                        checked = false,
+                        enabled = true,
                     )
                 },
             onCastClick?.takeIf { !LocalIsTv.current && Settings.shared.isPlayerCastButtonVisible }?.let {
@@ -288,7 +305,10 @@ fun PlayerConnectedButtonGroup(
                                 maxLines = 1,
                             )
                         } else if (onLongClick != null) {
-                            Box(modifier = Modifier.size(iconSize)) {
+                            val isBusy =
+                                (action.icon == MetrolistIcons.Outlined.SmartDisplay && isVideoModeResolving) ||
+                                    (action.icon == MetrolistIcons.Default.Lyrics && lyricsCycleActions?.isLoading == true)
+                            Box(modifier = Modifier.size(iconSize).alpha(if (isBusy) 0.5f else 1f)) {
                                 Icon(
                                     imageVector = action.icon,
                                     contentDescription = action.contentDescription,

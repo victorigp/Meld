@@ -125,6 +125,7 @@ import com.metrolist.shared.ui.components.lyrics.rememberCaptionLyricsPositionSt
 import com.metrolist.shared.ui.components.rememberSheetBackProgress
 import com.metrolist.shared.ui.components.sliders.collectPlaybackDisplayState
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.uiEnhanced
@@ -182,6 +183,9 @@ fun FullscreenPlayerContent(
                 queueClosing = false
             }
         }
+    NavigationBackHandler(enabled = backHandlerEnabled && controlsVisible && !uiState.isQueueVisible) {
+        controlsVisible = false
+    }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -293,7 +297,7 @@ fun FullscreenPlayerContent(
                                 Box(
                                     modifier =
                                         (if (showVideoSurface) videoModifier else Modifier.fillMaxSize())
-                                            .background(Color.Black.copy(alpha = 0.48f)),
+                                            .background(Color.Black.copy(alpha = 0.2f)),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     OverlayLyricsView(
@@ -462,6 +466,20 @@ private fun FullscreenControlsOverlay(
                 .onPreviewKeyEvent { event ->
                     if (!isTv || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (event.key) {
+                        Key.Back,
+                        Key.Escape,
+                        -> {
+                            if (uiState.isQueueVisible) {
+                                false
+                            } else if (visible) {
+                                onVisibilityChange(false)
+                                true
+                            } else {
+                                onToggleFullscreen()
+                                true
+                            }
+                        }
+
                         Key.DirectionUp,
                         Key.DirectionDown,
                         Key.DirectionLeft,

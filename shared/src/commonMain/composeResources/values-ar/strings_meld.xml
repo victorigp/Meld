@@ -214,4 +214,5 @@
     <string name="meld_music_video_reset">تمت استعادة الفيديو الأصلي</string>
     <string name="meld_lyrics_offset_decrease">تأخير الكلمات بمقدار 50 مللي ثانية</string>
     <string name="meld_lyrics_offset_increase">تقديم الكلمات بمقدار 50 مللي ثانية</string>
+    <string name="meld_next_lyrics">الكلمات التالية</string>
 </resources>

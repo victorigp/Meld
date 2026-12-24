@@ -238,7 +238,7 @@ internal class AndroidVideoModeController(
         if (hasVideo && resource?.videoId == song.id && resource.musicVideoId != null) {
             videoModeOriginalAudioSong = null
             videoModePositionMap = resource.musicVideoPositionMap
-        } else if (!hasVideo || !song.isVideoSong) {
+        } else if (!hasVideo || (!song.isVideoSong && song.id != videoModeSongId)) {
             videoModeOriginalAudioSong = null
             videoModePositionMap = null
         }
@@ -260,6 +260,13 @@ internal class AndroidVideoModeController(
     fun setVideoMode(wantVideo: Boolean) {
         if (AndroidDeviceConnect.manager.remote.isFollowing) return
         if (wantVideo && !Settings.shared.musicVideoPlaybackEnabled) return
+        player.currentSong.value?.let { current ->
+            val originalAudio = originalAudioForVideo(current.id, videoModeSongId, videoModeOriginalAudioSong)
+            val originalId = originalAudio?.id ?: current.originalQueueItemId ?: current.id
+            if (!originalId.startsWith("local_") && !current.isLocal && !current.isPodcast) {
+                scope.launch { MusicVideoOverrides.setPreferredVideoMode(originalId, wantVideo) }
+            }
+        }
         if (!wantVideo && _isVideoModeResolving.value && !_isVideoModeActive.value) {
             clearVideoMode(resetViewerPreference = true)
         } else if (wantVideo && !_isVideoModeActive.value) {
@@ -303,42 +310,16 @@ internal class AndroidVideoModeController(
         videoModeJob =
             scope.launch(Dispatchers.Main.immediate, start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    val candidates =
-                        MusicVideoOverrides.getCachedCandidates(keySong.id)
+                    val initialVideo = MusicVideoOverrides.getInitialVideo(originalId) ?: sourceSong
+                    val rawCandidates =
+                        searchAlternativeVideos(keySong)
                             ?: run {
-                                val artists =
-                                    keySong.artists
-                                        .map { it.name.trim() }
-                                        .filter { it.isNotBlank() }
-                                        .take(2)
-                                        .joinToString(" ")
-                                val query =
-                                    listOf(keySong.title.trim(), artists)
-                                        .filter { it.isNotBlank() }
-                                        .joinToString(" ")
-                                val page =
-                                    GlobalYouTubeRepository.instance.searchFiltered(
-                                        query = query,
-                                        filter = SearchFilter.VIDEO,
-                                        recordSearchHistory = false,
-                                        allowOfflineFallback = false,
-                                    )
-                                if (page.onlineSearchFailed) {
-                                    if (isCurrentVideoModeTarget(target, generation)) {
-                                        onError(getString(Res.string.meld_next_music_video_error))
-                                    }
-                                    return@launch
+                                if (isCurrentVideoModeTarget(target, generation)) {
+                                    onError(getString(Res.string.meld_next_music_video_error))
                                 }
-                                page.items
-                                    .filterIsInstance<SongItem>()
-                                    .distinctBy { it.id }
-                                    .filter { it.id != keySong.id }
-                                    .also { found ->
-                                        if (found.isNotEmpty()) {
-                                            MusicVideoOverrides.setCachedCandidates(keySong.id, found)
-                                        }
-                                    }
+                                return@launch
                             }
+                    val candidates = (listOf(initialVideo) + rawCandidates).distinctBy { it.id }
                     val nextCandidate = MusicVideoOverrides.pickNextCandidate(candidates, sourceSong.id)
                     if (nextCandidate == null) {
                         if (isCurrentVideoModeTarget(target, generation)) {
@@ -394,6 +375,7 @@ internal class AndroidVideoModeController(
                             null
                         }
                     MusicVideoOverrides.set(originalId, resolvedSong.id)
+                    MusicVideoOverrides.setPreferredVideoMode(originalId, true)
                     if (keySong.id != originalId) {
                         MusicVideoOverrides.set(keySong.id, resolvedSong.id)
                     }
@@ -671,15 +653,29 @@ internal class AndroidVideoModeController(
                             }
 
                             MusicVideoResult.NotFound -> {
-                                Timber.tag(MUSIC_VIDEO_TAG).w(
-                                    "counterpart video not found generation=%d sourceVideoId=%s",
-                                    generation,
-                                    sourceSong.id,
-                                )
-                                if (isCurrentVideoModeTarget(target, generation)) {
-                                    onError(getString(Res.string.music_video_not_found))
+                                val fallbackVideo =
+                                    searchAlternativeVideos(sourceSong)
+                                        ?.firstOrNull()
+                                if (fallbackVideo != null) {
+                                    Timber.tag(MUSIC_VIDEO_TAG).d(
+                                        "counterpart video not found, using search fallback generation=%d sourceVideoId=%s targetVideoId=%s",
+                                        generation,
+                                        sourceSong.id,
+                                        fallbackVideo.id,
+                                    )
+                                    playbackSong = fallbackVideo
+                                    positionMap = null
+                                } else {
+                                    Timber.tag(MUSIC_VIDEO_TAG).w(
+                                        "counterpart video not found generation=%d sourceVideoId=%s",
+                                        generation,
+                                        sourceSong.id,
+                                    )
+                                    if (isCurrentVideoModeTarget(target, generation)) {
+                                        onError(getString(Res.string.music_video_not_found))
+                                    }
+                                    return@launch
                                 }
-                                return@launch
                             }
 
                             MusicVideoResult.Error -> {
@@ -697,6 +693,17 @@ internal class AndroidVideoModeController(
                     } else if (!wantVideo && originalAudio != null) {
                         playbackSong = originalAudio
                         positionMap = videoModePositionMap?.reversed()
+                    } else if (!wantVideo &&
+                        sourceSong.originalQueueItemId != null &&
+                        sourceSong.originalQueueItemId != sourceSong.id
+                    ) {
+                        val originalId = sourceSong.originalQueueItemId!!
+                        val restored =
+                            runCatching { GlobalYouTubeRepository.instance.getSongMetadata(originalId) }.getOrNull()
+                        if (restored != null) {
+                            playbackSong = restored
+                            positionMap = null
+                        }
                     } else if (shouldResolveMusicTrackCounterpart(
                             sourceSong.isVideoSong,
                             wantVideo,
@@ -1012,6 +1019,73 @@ internal class AndroidVideoModeController(
                         videoModeGeneration,
                         _isVideoModeResolving.value,
                     )
+                }
+            }
+    }
+
+    internal fun recordOriginalAudioForQueueVideo(
+        original: SongItem,
+        videoId: String,
+    ) {
+        if (original.id == videoId) return
+        videoModeOriginalAudioSong = original
+        videoModeSongId = videoId
+        videoModePositionMap = null
+    }
+
+    internal suspend fun resolveVideoForQueueSong(sourceSong: SongItem): SongItem? =
+        when (val result = musicVideoResolver.resolveMusicVideo(sourceSong)) {
+            is MusicVideoResult.Found -> {
+                result.targetSong
+                    ?: SongItem(
+                        id = result.videoId,
+                        title = sourceSong.title,
+                        thumbnail = sourceSong.thumbnail,
+                        artists = sourceSong.artists,
+                        album = null,
+                        duration = sourceSong.duration,
+                        isExplicit = sourceSong.isExplicit,
+                        musicVideoType = MUSIC_VIDEO_TYPE_OMV,
+                        queueSourceTitle = sourceSong.queueSourceTitle,
+                    )
+            }
+
+            MusicVideoResult.NotFound -> {
+                searchAlternativeVideos(sourceSong)?.firstOrNull()
+            }
+
+            MusicVideoResult.Error -> {
+                null
+            }
+        }
+
+    private suspend fun searchAlternativeVideos(keySong: SongItem): List<SongItem>? {
+        MusicVideoOverrides.getCachedCandidates(keySong.id)?.let { return it }
+        val artists =
+            keySong.artists
+                .map { it.name.trim() }
+                .filter { it.isNotBlank() }
+                .take(2)
+                .joinToString(" ")
+        val query =
+            listOf(keySong.title.trim(), artists)
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+        val page =
+            GlobalYouTubeRepository.instance.searchFiltered(
+                query = query,
+                filter = SearchFilter.VIDEO,
+                recordSearchHistory = false,
+                allowOfflineFallback = false,
+            )
+        if (page.onlineSearchFailed) return null
+        return page.items
+            .filterIsInstance<SongItem>()
+            .distinctBy { it.id }
+            .filter { it.id != keySong.id }
+            .also { found ->
+                if (found.isNotEmpty()) {
+                    MusicVideoOverrides.setCachedCandidates(keySong.id, found)
                 }
             }
     }

@@ -184,4 +184,5 @@
     <string name="meld_music_video_reset">已恢复初始视频</string>
     <string name="meld_lyrics_offset_decrease">歌词延迟 50 毫秒</string>
     <string name="meld_lyrics_offset_increase">歌词提前 50 毫秒</string>
+    <string name="meld_next_lyrics">下一份歌词</string>
 </resources>

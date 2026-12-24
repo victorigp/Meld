@@ -220,6 +220,14 @@ class PlayerViewModel(
     private var albumFetchJob: Job? = null
     private var retimeLyricsJob: Job? = null
     private var lyricsOffsetSaveJob: Job? = null
+    private val lyricsCandidatesBySong = LinkedHashMap<String, List<LyricsProviderResult>>()
+    private val imageModeLyricsByOriginalId = LinkedHashMap<String, List<LyricsProviderResult>>()
+    private val fetchedOriginalLyricsIds = LinkedHashSet<String>()
+    private val lyricsCycleIndexBySong = LinkedHashMap<String, Int>()
+    private val initialLyricsBySong = LinkedHashMap<String, LyricsProviderResult>()
+    private val _isCyclingLyrics = MutableStateFlow(false)
+    val isCyclingLyrics: StateFlow<Boolean> = _isCyclingLyrics.asStateFlow()
+    private var lyricsCycleJob: Job? = null
     private var lyricsRequestId = 0L
     private var lyricsRequestKey: String? = null
     private var lyricsRequestCacheOnly = false
@@ -1535,6 +1543,18 @@ class PlayerViewModel(
                                     mvLyricsRetimed = false,
                                 )
                             loaded = entries.isNotEmpty()
+                            if (loaded && !rawLyrics.isNullOrBlank()) {
+                                val originalId = sharedLyricsKey(songId)
+                                val providerRaw = result.provider
+                                val loadedEntry =
+                                    LyricsProviderResult(
+                                        provider = resolveLyricsProvider(providerRaw),
+                                        providerName = providerRaw,
+                                        lyrics = rawLyrics,
+                                        timingKind = lyricsTimingKind(entries),
+                                    )
+                                recordSharedLyrics(originalId, listOf(loadedEntry), prepend = true)
+                            }
                         }
                         val enriched =
                             enrichLyrics(
@@ -1588,7 +1608,25 @@ class PlayerViewModel(
                             }
                         }
                     }
-                    if (parsedLyrics.isEmpty()) return@launch
+                    if (parsedLyrics.isEmpty()) {
+                        val originalId = sharedLyricsKey(songId)
+                        val sharedFallback =
+                            if (!cacheOnly && !loaded) {
+                                imageModeLyricsByOriginalId[originalId]?.firstOrNull { it.lyrics.isNotBlank() }
+                            } else {
+                                null
+                            }
+                        if (sharedFallback != null && isCurrentLyricsRequest(songId, requestId)) {
+                            publishLyrics(
+                                LyricsWithProvider(
+                                    lyrics = sharedFallback.lyrics,
+                                    provider = sharedFallback.providerName,
+                                    isUserSelected = false,
+                                ),
+                            )
+                        }
+                        return@launch
+                    }
 
                     val enrichedLyrics = enrichLyrics(songId, parsedLyrics, requestId, forceAiTranslation)
                     if (!isCurrentLyricsRequest(songId, requestId)) return@launch
@@ -1891,6 +1929,165 @@ class PlayerViewModel(
             )
     }
 
+    private fun sharedLyricsKey(songId: String): String {
+        val current = playerConnection.currentSong.value
+        return current?.takeIf { it.id == songId }?.originalQueueItemId ?: songId
+    }
+
+    private fun resolveLyricsProvider(providerName: String?): LyricsProvider =
+        LyricsProvider.entries.firstOrNull {
+            it.name.equals(providerName, ignoreCase = true) ||
+                providerName.orEmpty().contains(it.name, ignoreCase = true)
+        } ?: LyricsProvider.AUTO
+
+    private fun recordSharedLyrics(
+        originalId: String,
+        entries: List<LyricsProviderResult>,
+        prepend: Boolean = false,
+    ) {
+        val nonBlank = entries.filter { it.lyrics.isNotBlank() }
+        if (nonBlank.isEmpty()) return
+        val existing = imageModeLyricsByOriginalId[originalId].orEmpty()
+        val merged =
+            (if (prepend) nonBlank + existing else existing + nonBlank)
+                .distinctBy { it.lyrics.trim() }
+        if (imageModeLyricsByOriginalId.size >= 30 && originalId !in imageModeLyricsByOriginalId) {
+            val oldest = imageModeLyricsByOriginalId.keys.first()
+            imageModeLyricsByOriginalId.remove(oldest)
+            fetchedOriginalLyricsIds.remove(oldest)
+        }
+        imageModeLyricsByOriginalId[originalId] = merged
+    }
+
+    fun nextLyrics() {
+        if (_isCyclingLyrics.value) return
+        val state = _uiState.value
+        val song = state.currentSong ?: return
+        val isVideoContext = state.isVideoModeActive || song.isVideoSong
+        val originalId = sharedLyricsKey(song.id)
+        val currentRaw = state.rawLyrics?.trim().orEmpty()
+        if (currentRaw.isNotEmpty() && song.id !in initialLyricsBySong) {
+            initialLyricsBySong[song.id] =
+                LyricsProviderResult(
+                    provider = resolveLyricsProvider(state.rawLyricsProvider),
+                    providerName = state.rawLyricsProvider.orEmpty(),
+                    lyrics = state.rawLyrics.orEmpty(),
+                    timingKind = lyricsTimingKind(state.lyrics),
+                )
+        }
+        lyricsCycleJob?.cancel()
+        lyricsCycleJob =
+            viewModelScope.launch {
+                _isCyclingLyrics.value = true
+                try {
+                    val providers =
+                        LyricsProvider.preferredProvidersForFetch(
+                            LyricsProvider.parseUserOrderFromStoredCsv(Settings.shared.lyricsProviderOrder),
+                            LyricsProvider.parseEnabledFromStoredCsv(Settings.shared.lyricsEnabledProviders),
+                            Settings.shared.lyricsYoutubeCaptionsEnabled,
+                        )
+                    val baseCandidates =
+                        lyricsCandidatesBySong[song.id]
+                            ?: run {
+                                val artist = song.artists.joinToString { it.name }
+                                val fetched =
+                                    lyricsRepository
+                                        .getProviderResults(
+                                            videoId = song.id,
+                                            title = song.title,
+                                            artist = artist,
+                                            duration = state.duration.takeIf { it > 0L },
+                                            album = song.album,
+                                            preferredProviders = providers,
+                                            failOnError = false,
+                                        ).filter { it.lyrics.isNotBlank() }
+                                val initial = initialLyricsBySong[song.id]
+                                val combined =
+                                    (if (initial != null) listOf(initial) + fetched else fetched)
+                                        .distinctBy { it.lyrics.trim() }
+                                if (combined.isNotEmpty()) {
+                                    if (lyricsCandidatesBySong.size >= 30) {
+                                        val oldest = lyricsCandidatesBySong.keys.first()
+                                        lyricsCandidatesBySong.remove(oldest)
+                                        lyricsCycleIndexBySong.remove(oldest)
+                                    }
+                                    lyricsCandidatesBySong[song.id] = combined
+                                }
+                                recordSharedLyrics(originalId, fetched, prepend = false)
+                                if (!isVideoContext && originalId == song.id) {
+                                    fetchedOriginalLyricsIds.add(originalId)
+                                }
+                                combined
+                            }
+                    // Always merge shared candidates from the counterpart mode, and fetch full original-song
+                    // candidates once in video mode even if publishEntries already stored a single lyric.
+                    val extraOriginalCandidates =
+                        if (isVideoContext && originalId != song.id && originalId !in fetchedOriginalLyricsIds) {
+                            fetchedOriginalLyricsIds.add(originalId)
+                            val origSong =
+                                withContext(Dispatchers.IO) {
+                                    runCatching { GlobalYouTubeRepository.instance.getSongMetadata(originalId) }.getOrNull()
+                                }
+                            if (origSong != null) {
+                                val origResults =
+                                    lyricsRepository
+                                        .getProviderResults(
+                                            videoId = origSong.id,
+                                            title = origSong.title,
+                                            artist = origSong.artists.joinToString { it.name },
+                                            duration = origSong.duration?.takeIf { it > 0L },
+                                            album = origSong.album?.name,
+                                            preferredProviders = providers,
+                                            failOnError = false,
+                                        ).filter { it.lyrics.isNotBlank() }
+                                        .distinctBy { it.lyrics.trim() }
+                                recordSharedLyrics(originalId, origResults, prepend = false)
+                                origResults
+                            } else {
+                                emptyList()
+                            }
+                        } else {
+                            emptyList()
+                        }
+                    val sharedCandidates = imageModeLyricsByOriginalId[originalId].orEmpty()
+                    val candidates = (baseCandidates + sharedCandidates + extraOriginalCandidates).distinctBy { it.lyrics.trim() }
+                    if (_uiState.value.currentSong?.id != song.id || candidates.size <= 1) return@launch
+                    val previousIndex =
+                        lyricsCycleIndexBySong[song.id]
+                            ?.takeIf { it in candidates.indices }
+                            ?: candidates.indexOfFirst { it.lyrics.trim() == currentRaw }.takeIf { it >= 0 }
+                            ?: 0
+                    val nextIndex = (previousIndex + 1) % candidates.size
+                    val next = candidates[nextIndex]
+                    lyricsCycleIndexBySong[song.id] = nextIndex
+                    selectLyricsProviderResult(song.id, next)
+                } finally {
+                    _isCyclingLyrics.value = false
+                }
+            }
+    }
+
+    fun resetLyrics() {
+        if (_isCyclingLyrics.value) return
+        val state = _uiState.value
+        val song = state.currentSong ?: return
+        val initial = initialLyricsBySong.remove(song.id)
+        lyricsCycleIndexBySong[song.id] = 0
+        if (initial != null) {
+            selectLyricsProviderResult(song.id, initial)
+        } else {
+            val artist = song.artists.joinToString { it.name }
+            loadLyrics(
+                songId = song.id,
+                title = song.title,
+                artist = artist,
+                duration = state.duration.takeIf { it > 0L },
+                album = song.album,
+                skipCache = true,
+            )
+        }
+    }
+
     fun selectLyricsProviderResult(
         songId: String,
         result: LyricsProviderResult,
@@ -1914,6 +2111,9 @@ class PlayerViewModel(
                 if (!isCurrentLyricsRequest(songId, requestId)) return@launch
                 val effectiveResult = lyricsRepository.selectProviderResult(songId, result)
                 if (!isCurrentLyricsRequest(songId, requestId)) return@launch
+                if (effectiveResult.lyrics.isNotBlank()) {
+                    recordSharedLyrics(sharedLyricsKey(songId), listOf(effectiveResult), prepend = true)
+                }
                 val document =
                     withContext(Dispatchers.Default) {
                         LyricsUtils.parseMlxDocument(effectiveResult.lyrics)

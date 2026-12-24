@@ -190,4 +190,5 @@
     <string name="meld_music_video_reset">प्रारंभिक वीडियो पुनर्स्थापित किया गया</string>
     <string name="meld_lyrics_offset_decrease">लिरिक्स को 50 ms देर से दिखाएँ</string>
     <string name="meld_lyrics_offset_increase">लिरिक्स को 50 ms पहले दिखाएँ</string>
+    <string name="meld_next_lyrics">अगले लिरिक्स</string>
 </resources>

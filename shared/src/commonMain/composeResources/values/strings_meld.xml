@@ -243,4 +243,6 @@
     <string name="meld_lyrics_offset_decrease">Delay lyrics by 50 ms</string>
     <!-- Translators: Accessibility label for the quick +50 ms lyrics offset button on the video/cover overlay. -->
     <string name="meld_lyrics_offset_increase">Advance lyrics by 50 ms</string>
+    <!-- Translators: Action button in the player controls to cycle to the next lyrics result for the current song. -->
+    <string name="meld_next_lyrics">Next lyrics</string>
 </resources>

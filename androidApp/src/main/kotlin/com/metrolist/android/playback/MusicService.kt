@@ -43,6 +43,7 @@ import androidx.media3.common.Rating
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.session.CacheBitmapLoader
+import com.meld.player.MusicVideoOverrides
 import com.meld.android.spotifylyrics.SpotifyLyricsSyncManager
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -2362,7 +2363,9 @@ class MusicService :
                             isQueuePlaybackModeCurrent(
                                 song = request.song,
                                 requestedWantVideo = expectedWantVideo,
-                                currentVideoViewerVisible = Settings.shared.videoViewerVisible,
+                                currentVideoViewerVisible =
+                                    MusicVideoOverrides.getPreferredVideoMode(request.song.originalQueueItemId ?: request.song.id)
+                                        ?: Settings.shared.videoViewerVisible,
                                 videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
                             )
                     )
@@ -2454,14 +2457,22 @@ class MusicService :
             if (stagedShouldCommit == null) skipUnavailableOfflineSong(sessionId, request)
             return false
         }
+        val queueSongKeyId = request.song.originalQueueItemId ?: request.song.id
+        val savedVideoMode = MusicVideoOverrides.getPreferredVideoMode(queueSongKeyId)
         val wantVideo =
-            shouldRequestQueueVideo(
-                isVideoSong = request.song.isVideoSong,
-                isVideoModeActive = Settings.shared.videoViewerVisible,
-                videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
-                isLocal = request.song.isLocal || request.song.id.startsWith("local_"),
-                isPodcast = request.song.isPodcast,
-            )
+            if (savedVideoMode != null && Settings.shared.musicVideoPlaybackEnabled &&
+                !request.song.isLocal && !request.song.id.startsWith("local_") && !request.song.isPodcast
+            ) {
+                savedVideoMode
+            } else {
+                shouldRequestQueueVideo(
+                    isVideoSong = request.song.isVideoSong,
+                    isVideoModeActive = Settings.shared.videoViewerVisible,
+                    videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
+                    isLocal = request.song.isLocal || request.song.id.startsWith("local_"),
+                    isPodcast = request.song.isPodcast,
+                )
+            }
         PlaybackEventLog.info(
             PlaybackEventKind.QUEUE,
             "Android queue playback requested.",
@@ -2528,6 +2539,24 @@ class MusicService :
                         )
                     }
                 playbackPosition = selection.positionMs
+                if (wantVideo && !playbackSong.isVideoSong && !playbackSong.isPodcast &&
+                    !playbackSong.isLocal && !playbackSong.id.startsWith("local_") &&
+                    PlaybackNetworkStateStore.current.connected &&
+                    !AndroidListenTogetherManager.isGuestPlaybackLocked &&
+                    !sync.isActive
+                ) {
+                    val resolvedVideo = videoMode.resolveVideoForQueueSong(playbackSong)
+                    if (resolvedVideo != null && resolvedVideo.id != playbackSong.id) {
+                        val originalSong = playbackSong
+                        playbackSong =
+                            resolvedVideo.copy(
+                                queuePlaylistId = sourceSong.queuePlaylistId,
+                                originalQueueItemId = sourceSong.originalQueueItemId ?: sourceSong.id,
+                                playlistOccurrenceId = sourceSong.playlistOccurrenceIdentity(),
+                            )
+                        videoMode.recordOriginalAudioForQueueVideo(original = originalSong, videoId = playbackSong.id)
+                    }
+                }
                 if (!isCurrentRequest(expectedWantVideo = wantVideo)) return@withQueueLoading false
                 if (sync.isActive && playbackSong.id != sourceSong.id) {
                     requestHandledBySync = true
@@ -2892,7 +2921,9 @@ class MusicService :
                     isQueuePlaybackModeCurrent(
                         song = request.song,
                         requestedWantVideo = expectedWantVideo,
-                        currentVideoViewerVisible = Settings.shared.videoViewerVisible,
+                        currentVideoViewerVisible =
+                            MusicVideoOverrides.getPreferredVideoMode(request.song.originalQueueItemId ?: request.song.id)
+                                ?: Settings.shared.videoViewerVisible,
                         videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
                     )
             )

@@ -53,6 +53,8 @@ import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.utils.canonicalArtworkUrl
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1559,11 +1561,33 @@ class MediaSessionPlayer(
 
     override fun getSeekBackIncrement(): Long = Settings.shared.seekDurationSeconds * 1000L
 
-    override fun seekBack() = seekByIncrement(forward = false)
+    private var pendingSeekJob: Job? = null
+    private var pendingSeekForward: Boolean? = null
+
+    override fun seekBack() = handleSeekOrDoubleTapSkip(forward = false)
 
     override fun getSeekForwardIncrement(): Long = Settings.shared.seekDurationSeconds * 1000L
 
-    override fun seekForward() = seekByIncrement(forward = true)
+    override fun seekForward() = handleSeekOrDoubleTapSkip(forward = true)
+
+    private fun handleSeekOrDoubleTapSkip(forward: Boolean) {
+        if (pendingSeekJob?.isActive == true && pendingSeekForward == forward) {
+            pendingSeekJob?.cancel()
+            pendingSeekJob = null
+            pendingSeekForward = null
+            if (forward) seekToNextMediaItem() else seekToPrevious()
+            return
+        }
+        pendingSeekJob?.cancel()
+        pendingSeekForward = forward
+        pendingSeekJob =
+            scope.launch {
+                delay(350L)
+                pendingSeekJob = null
+                pendingSeekForward = null
+                seekByIncrement(forward = forward)
+            }
+    }
 
     private fun seekByIncrement(
         forward: Boolean,

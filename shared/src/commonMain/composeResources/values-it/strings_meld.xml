@@ -196,4 +196,5 @@
     <string name="meld_music_video_reset">Video iniziale ripristinato</string>
     <string name="meld_lyrics_offset_decrease">Ritarda testo di 50 ms</string>
     <string name="meld_lyrics_offset_increase">Anticipa testo di 50 ms</string>
+    <string name="meld_next_lyrics">Testo successivo</string>
 </resources>

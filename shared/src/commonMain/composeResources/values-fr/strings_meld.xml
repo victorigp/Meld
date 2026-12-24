@@ -196,4 +196,5 @@
     <string name="meld_music_video_reset">Vidéo initiale restaurée</string>
     <string name="meld_lyrics_offset_decrease">Retarder les paroles de 50 ms</string>
     <string name="meld_lyrics_offset_increase">Avancer les paroles de 50 ms</string>
+    <string name="meld_next_lyrics">Paroles suivantes</string>
 </resources>
