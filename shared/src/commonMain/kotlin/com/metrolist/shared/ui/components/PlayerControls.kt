@@ -138,6 +138,7 @@ data class PlayerControlAction(
     val text: String? = null,
     val wide: Boolean = false,
     val trailingText: String? = null,
+    val onLongClick: (() -> Unit)? = null,
 )
 
 @Composable

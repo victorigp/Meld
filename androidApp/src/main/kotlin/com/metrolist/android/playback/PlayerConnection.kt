@@ -1967,6 +1967,16 @@ class PlayerConnection(
         musicService?.changeMusicVideoResolution(quality)
     }
 
+    override fun nextMusicVideo() {
+        if (deferUntilConnected { nextMusicVideo() }) return
+        musicService?.nextMusicVideo()
+    }
+
+    override fun resetMusicVideo() {
+        if (deferUntilConnected { resetMusicVideo() }) return
+        musicService?.resetMusicVideo()
+    }
+
     override fun toggleVideoMode() {
         if (deferUntilConnected { toggleVideoMode() }) return
         musicService?.toggleVideoMode()

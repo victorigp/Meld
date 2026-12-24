@@ -216,6 +216,7 @@ val EqualizerEnabledKey = "equalizerEnabled"
 val AudioBoostDbKey = "audioBoostDb"
 
 val MusicVideoCacheJsonKey = "musicVideoCacheJson"
+val MeldMusicVideoOverridesJsonKey = "meldMusicVideoOverridesJson"
 val MusicVideoQualityKey = "musicVideoQuality"
 val MusicVideoPlaybackEnabledKey = "musicVideoPlaybackEnabled"
 val YouTubeCanvasQualityKey = "youtubeCanvasQuality"
