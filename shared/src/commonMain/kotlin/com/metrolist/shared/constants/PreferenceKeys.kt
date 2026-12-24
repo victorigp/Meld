@@ -217,6 +217,7 @@ val AudioBoostDbKey = "audioBoostDb"
 
 val MusicVideoCacheJsonKey = "musicVideoCacheJson"
 val MeldMusicVideoOverridesJsonKey = "meldMusicVideoOverridesJson"
+val MeldSongVideoModeOverridesJsonKey = "meldSongVideoModeOverridesJson"
 val MusicVideoQualityKey = "musicVideoQuality"
 val MusicVideoPlaybackEnabledKey = "musicVideoPlaybackEnabled"
 val YouTubeCanvasQualityKey = "youtubeCanvasQuality"

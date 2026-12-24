@@ -564,7 +564,7 @@ internal fun TabletPlayerContent(
                                                 Modifier
                                                     .requiredSize(artworkSize)
                                                     .clip(RoundedCornerShape(PlayerArtworkCornerRadius))
-                                                    .background(Color.Black.copy(alpha = 0.5f)),
+                                                    .background(Color.Black.copy(alpha = 0.2f)),
                                         ) {
                                             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                                                 OverlayLyricsView(
@@ -1663,7 +1663,7 @@ internal fun LandscapePlayerContent(
                                                 Modifier
                                                     .requiredSize(artworkSize)
                                                     .clip(RoundedCornerShape(PlayerArtworkCornerRadius))
-                                                    .background(Color.Black.copy(alpha = 0.5f)),
+                                                    .background(Color.Black.copy(alpha = 0.2f)),
                                         ) {
                                             OverlayLyricsView(
                                                 viewModel = viewModel,

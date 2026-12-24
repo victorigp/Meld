@@ -7,6 +7,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -22,9 +23,66 @@ object MusicVideoOverrides {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private val mutex = Mutex()
     private val overrides = LinkedHashMap<String, String>()
+    private val videoModeOverrides = LinkedHashMap<String, Boolean>()
+    private var videoModeLoaded = false
+    private var videoModeSnapshot: Map<String, Boolean> = emptyMap()
     private val sessionCandidates = LinkedHashMap<String, List<SongItem>>()
     private val initialVideos = LinkedHashMap<String, SongItem>()
     private var loaded = false
+
+    fun getPreferredVideoMode(songId: String): Boolean? {
+        if (!videoModeLoaded) {
+            val raw = Settings.shared.meldSongVideoModeOverridesJson
+            if (raw.isNotBlank() && raw != "{}") {
+                runCatching {
+                    val obj = json.parseToJsonElement(raw).jsonObject
+                    val parsed = LinkedHashMap<String, Boolean>()
+                    for ((key, value) in obj) {
+                        val mode = value.jsonPrimitive.booleanOrNull ?: continue
+                        parsed[key] = mode
+                    }
+                    videoModeSnapshot = parsed
+                }
+            }
+            videoModeLoaded = true
+        }
+        return videoModeSnapshot[songId]
+    }
+
+    suspend fun setPreferredVideoMode(
+        songId: String,
+        wantVideo: Boolean,
+    ) {
+        if (songId.isBlank()) return
+        mutex.withLock {
+            if (videoModeOverrides.isEmpty()) {
+                val raw = Settings.shared.meldSongVideoModeOverridesJson
+                if (raw.isNotBlank() && raw != "{}") {
+                    runCatching {
+                        val obj = json.parseToJsonElement(raw).jsonObject
+                        for ((key, value) in obj) {
+                            val mode = value.jsonPrimitive.booleanOrNull ?: continue
+                            videoModeOverrides[key] = mode
+                        }
+                    }
+                }
+            }
+            videoModeLoaded = true
+            videoModeOverrides.remove(songId)
+            videoModeOverrides[songId] = wantVideo
+            while (videoModeOverrides.size > MAX_OVERRIDES) {
+                videoModeOverrides.remove(videoModeOverrides.keys.first())
+            }
+            videoModeSnapshot = LinkedHashMap(videoModeOverrides)
+            val obj =
+                buildJsonObject {
+                    for ((key, mode) in videoModeOverrides) {
+                        put(key, JsonPrimitive(mode))
+                    }
+                }
+            Settings.shared.meldSongVideoModeOverridesJson = json.encodeToString(JsonObject(obj))
+        }
+    }
 
     suspend fun get(songId: String): String? =
         mutex.withLock {

@@ -127,6 +127,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
@@ -173,6 +174,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.meld.player.LocalLyricsCycleActions
+import com.meld.player.LyricsCycleActions
 import com.meld.player.OverlayLyricsView
 import com.meld.player.VideoOverlayActionBar
 import com.metrolist.shared.api.artwork.CanvasContentSource
@@ -1406,6 +1409,7 @@ fun PlayerScreen(
         }
     val useRoundedRectPlayButton = Settings.shared.useRoundedRectPlayButton
     val playPauseFocusRequester = remember { FocusRequester() }
+    var playerHasFocus by remember { mutableStateOf(false) }
     val showControlsInFullscreen = !Settings.shared.lyricsHideStatusBarInFullscreen
     val controlsVisible = !uiState.isLyricsExpanded || showControlsInFullscreen
     var wasLyricsOffsetEditorOpen by remember { mutableStateOf(false) }
@@ -1548,6 +1552,7 @@ fun PlayerScreen(
             modifier =
                 modifier
                     .fillMaxSize()
+                    .onFocusChanged { playerHasFocus = it.hasFocus }
                     .focusGroup(),
         ) {
             val screenWidth = this.maxWidth
@@ -1720,6 +1725,18 @@ fun PlayerScreen(
             val queueHandlesBack by remember(queueSheetState, useLandscapeLayout) {
                 derivedStateOf { !useLandscapeLayout && queueSheetState.progress > 0.2f }
             }
+            val anyOverlayOpen =
+                showPlayerMenu || showSongDetails || showSleepTimerDialog ||
+                    showLyricsMenu || showLyricsOffsetEditor || showDeviceConnectSheet ||
+                    queueOpen || uiState.isFullscreen
+            LaunchedEffect(isTv, bottomSheetState.isExpanded, controlsVisible, anyOverlayOpen, playerHasFocus) {
+                if (isTv && bottomSheetState.isExpanded && controlsVisible && !anyOverlayOpen && !playerHasFocus) {
+                    withFrameNanos { }
+                    if (!playerHasFocus) {
+                        val _ = runCatching { playPauseFocusRequester.requestFocus() }
+                    }
+                }
+            }
             // Phone landscape has no room above the controls, so cast and the audio/video switch move into the player menu.
             val landscapeMenuActions =
                 if (useLandscapeLayout && !isTv && !landscapeQueueVisible) {
@@ -1869,7 +1886,18 @@ fun PlayerScreen(
                     }
                 }
 
+            val isCyclingLyrics by viewModel.isCyclingLyrics.collectAsState()
+            val lyricsCycleActions =
+                remember(viewModel, isCyclingLyrics) {
+                    LyricsCycleActions(
+                        onNextLyrics = viewModel::nextLyrics,
+                        onResetLyrics = viewModel::resetLyrics,
+                        isLoading = isCyclingLyrics,
+                    )
+                }
+
             CompositionLocalProvider(
+                LocalLyricsCycleActions provides lyricsCycleActions,
                 LocalPlayerTrackArtwork provides trackPresentation.artwork,
                 LocalPlayerControlBlendMode provides BlendMode.SrcOver.takeIf { staticFullscreenArtwork },
                 LocalPlayerArtworkPrefetchUrls provides if (isScreenVisible) artworkPrefetchUrls else emptyList(),
@@ -3313,7 +3341,7 @@ fun PlayerScreen(
                                                             modifier =
                                                                 Modifier
                                                                     .matchParentSize()
-                                                                    .background(Color.Black.copy(alpha = 0.5f)),
+                                                                    .background(Color.Black.copy(alpha = 0.2f)),
                                                         ) {
                                                             OverlayLyricsView(
                                                                 viewModel = viewModel,

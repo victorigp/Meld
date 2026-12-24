@@ -3,6 +3,7 @@ package com.metrolist.android.playback
 import android.os.SystemClock
 import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.Player
+import com.meld.player.MusicVideoOverrides
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.listentogether.AndroidListenTogetherManager
 import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
@@ -483,14 +484,24 @@ internal class AndroidQueueTransitions(
                 ?.takeIf { it.id == trigger.nextVideoId } ?: return
         if (SoundProof.matches(nextSong)) return
         val sourceSong = SongMetadataState.apply(nextSong)
+        val nextSongKeyId = nextSong.originalQueueItemId ?: nextSong.id
+        val savedNextVideoMode = MusicVideoOverrides.getPreferredVideoMode(nextSongKeyId)
         val wantNextVideo =
-            shouldRequestQueueVideo(
-                isVideoSong = nextSong.isVideoSong,
-                isVideoModeActive = Settings.shared.videoViewerVisible,
-                isLocal = nextSong.isLocal || nextSong.id.startsWith("local_"),
-                isPodcast = nextSong.isPodcast,
-                videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
-            )
+            if (savedNextVideoMode != null && Settings.shared.musicVideoPlaybackEnabled &&
+                !nextSong.isLocal && !nextSong.id.startsWith("local_") && !nextSong.isPodcast
+            ) {
+                savedNextVideoMode
+            } else {
+                shouldRequestQueueVideo(
+                    isVideoSong = nextSong.isVideoSong,
+                    isVideoModeActive =
+                    MusicVideoOverrides.getPreferredVideoMode(nextSong.originalQueueItemId ?: nextSong.id)
+                        ?: Settings.shared.videoViewerVisible,
+                    isLocal = nextSong.isLocal || nextSong.id.startsWith("local_"),
+                    isPodcast = nextSong.isPodcast,
+                    videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
+                )
+            }
         val attempt = NextTrackPreloadAttempt(trigger.currentPlaybackInstanceId, nextSong.id, wantNextVideo)
         if (nextTrackPreloadAttempt == attempt) return
         cancelNextTrackPreload(resetAttempt = false)
@@ -1114,7 +1125,9 @@ internal class AndroidQueueTransitions(
         return isQueuePlaybackModeCurrent(
             song = sourceSong,
             requestedWantVideo = attempt.wantVideo,
-            currentVideoViewerVisible = Settings.shared.videoViewerVisible,
+            currentVideoViewerVisible =
+                MusicVideoOverrides.getPreferredVideoMode(sourceSong.originalQueueItemId ?: sourceSong.id)
+                    ?: Settings.shared.videoViewerVisible,
             videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
         )
     }
@@ -1148,7 +1161,9 @@ internal class AndroidQueueTransitions(
                 ?.id == nextSong.id &&
             shouldRequestQueueVideo(
                 isVideoSong = nextSong.isVideoSong,
-                isVideoModeActive = Settings.shared.videoViewerVisible,
+                isVideoModeActive =
+                    MusicVideoOverrides.getPreferredVideoMode(nextSong.originalQueueItemId ?: nextSong.id)
+                        ?: Settings.shared.videoViewerVisible,
                 isLocal = nextSong.isLocal || nextSong.id.startsWith("local_"),
                 isPodcast = nextSong.isPodcast,
                 videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
