@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -804,6 +805,9 @@ internal fun InlineLyricsLine(
     isPlusLighter: Boolean = false,
     translationShimmer: State<Float>? = null,
     backgroundTranslationShimmer: State<Float>? = null,
+    forceOpaque: Boolean = false,
+    karaokeLitColor: Color? = null,
+    textShadow: Shadow? = null,
 ) {
     val animStyle =
         remember(Settings.shared.lyricsAnimationStyle) {
@@ -890,7 +894,9 @@ internal fun InlineLyricsLine(
     // Word-by-word highlighting needs lower line opacity for readability.
     val compactLines = LocalCompactPlayerLyrics.current
     val unlitAlpha =
-        if (compactLines) {
+        if (forceOpaque) {
+            1f
+        } else if (compactLines) {
             0.58f
         } else if (isPlusLighter) {
             0.2f
@@ -898,8 +904,8 @@ internal fun InlineLyricsLine(
             0.35f
         }
     val targetFocusedAlpha = unlitAlpha
-    val targetAlpha = if (isActive) 1f else unlitAlpha
-    val targetTranslationAlpha = if (isActive) 0.5f else unlitAlpha
+    val targetAlpha = if (forceOpaque || isActive) 1f else unlitAlpha
+    val targetTranslationAlpha = if (forceOpaque) 1f else if (isActive) 0.5f else unlitAlpha
 
     val staggerDurationMs = (750 + staggerDelayMs).toInt()
     val scaleStaggerDurationMs = (800 + staggerDelayMs * 2).toInt()
@@ -968,7 +974,7 @@ internal fun InlineLyricsLine(
 
     val bodyStyle = MaterialTheme.typography.bodyLarge
     val mainStyle =
-        remember(lyricsTextSize, lyricsLineSpacing, hasJoiningScript, visualAlignment, isRtlContent, bodyStyle) {
+        remember(lyricsTextSize, lyricsLineSpacing, hasJoiningScript, visualAlignment, isRtlContent, bodyStyle, textShadow) {
             TextStyle(
                 fontSize = lyricsTextSize.sp,
                 fontWeight = FontWeight.Bold,
@@ -980,6 +986,7 @@ internal fun InlineLyricsLine(
                 localeList = bodyStyle.localeList,
                 fontFeatureSettings = "liga 0",
                 textMotion = TextMotion.Animated,
+                shadow = textShadow,
                 lineHeightStyle =
                     LineHeightStyle(
                         alignment = LineHeightStyle.Alignment.Center,
@@ -1187,7 +1194,7 @@ internal fun InlineLyricsLine(
                             adjustedEndTimeMs = adjustedEndTimeMs,
                             lyricStyle = mainStyle,
                             lineColor = lineColorProvider,
-                            expressiveAccent = textColor,
+                            expressiveAccent = karaokeLitColor ?: textColor,
                             isBackground = false,
                             focusedAlpha = focusedAlphaProvider,
                             alignment = visualAlignment,
@@ -1198,6 +1205,7 @@ internal fun InlineLyricsLine(
                             romanizedText = if (romanizeAsMain) entry.text.takeIf { showOriginalLyrics } else roman,
                             showSyllableRomanization = isSyllableRomanizationActive,
                             prewarmMasks = isActive || signedDistance in -1..1,
+                            unlitTextColor = if (karaokeLitColor != null) textColor else null,
                         )
                     } else if (hasJoiningScript) {
                         AnimatedAlphaSafeText(

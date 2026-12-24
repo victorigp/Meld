@@ -336,6 +336,7 @@ internal fun BraccatoWordAnimation(
     romanizedText: String? = null,
     showSyllableRomanization: Boolean = false,
     prewarmMasks: Boolean = isActiveLine,
+    unlitTextColor: Color? = null,
 ) {
     val latestPosition by rememberUpdatedState(positionProvider)
     val density = LocalDensity.current
@@ -548,7 +549,8 @@ internal fun BraccatoWordAnimation(
             val wallMs = frameWallTimeMs
             val litColor = litColorCache.get(expressiveAccent, 1f)
             val litTransparent = litColor.copy(alpha = 0f)
-            val unlitColor = unlitColorCache.get(expressiveAccent, focusedAlpha())
+            val unlitColor = unlitColorCache.get(unlitTextColor ?: expressiveAccent, focusedAlpha())
+            val baseShadow = lyricStyle.shadow ?: LyricsClearShadow
             val pastBrush = pastBrushCache.get(litColor)
             val unlitBrush = unlitBrushCache.get(unlitColor)
 
@@ -757,11 +759,11 @@ internal fun BraccatoWordAnimation(
                         }
                     }) {
                         if (pass == 0) {
-                            val baseMask = baseCache.peek(i)
+                            val baseMask = if (lyricStyle.shadow == null) baseCache.peek(i) else null
                             if (baseMask != null) {
                                 drawMaskTinted(baseMask, baseCache.scaleOf(i), baseCache.padPx, baseTint)
                             } else {
-                                drawText(textLayoutResult = vc.subLayout, brush = baseBrush, shadow = LyricsClearShadow)
+                                drawText(textLayoutResult = vc.subLayout, brush = baseBrush, shadow = baseShadow)
                             }
                         } else if (pass == 1) {
                             drawText(
@@ -782,7 +784,7 @@ internal fun BraccatoWordAnimation(
                             val edgeColors = listOf(litColor, litTransparent)
                             val brush = Brush.horizontalGradient(edgeColors, startX = edgeStart, endX = edgeEnd)
                             val fullyLit = e0 >= 1f
-                            val litMask = baseCache.peek(i)
+                            val litMask = if (lyricStyle.shadow == null) baseCache.peek(i) else null
                             if (litMask != null) {
                                 if (fullyLit && litOpacity >= 0.999f) {
                                     drawMaskTinted(litMask, baseCache.scaleOf(i), baseCache.padPx, baseCache.pastTint.get(litColor))
@@ -810,7 +812,7 @@ internal fun BraccatoWordAnimation(
                                     textLayoutResult = vc.subLayout,
                                     brush = if (fullyLit) pastBrush else brush,
                                     alpha = litOpacity,
-                                    shadow = LyricsClearShadow,
+                                    shadow = baseShadow,
                                 )
                             }
                         }

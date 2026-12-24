@@ -41,6 +41,7 @@ internal fun SimpleWordAnimation(
     romanizedWords: List<WordTimestamp>? = null,
     romanizedText: String? = null,
     showSyllableRomanization: Boolean = false,
+    unlitTextColor: Color? = null,
 ) {
     val currentPositionProvider by rememberUpdatedState(positionProvider)
     val density = LocalDensity.current
@@ -261,8 +262,8 @@ internal fun SimpleWordAnimation(
                     0f
                 }
             val litColor = litColorCache.get(expressiveAccent, 1f)
-            val unlitColor = unlitColorCache.get(expressiveAccent, focusedAlpha())
-            val clearShadow = LyricsClearShadow
+            val unlitColor = unlitColorCache.get(unlitTextColor ?: expressiveAccent, focusedAlpha())
+            val clearShadow = lyricStyle.shadow ?: LyricsClearShadow
             val lineBrush = if (showWipe) null else lineBrushCache.get(lineColor())
 
             val pastBrush = pastBrushCache.get(litColor)
