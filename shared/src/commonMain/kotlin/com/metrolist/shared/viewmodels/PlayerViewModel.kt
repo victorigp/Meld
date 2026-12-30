@@ -2023,12 +2023,7 @@ class PlayerViewModel(
             viewModelScope.launch {
                 _isCyclingLyrics.value = true
                 try {
-                    val providers =
-                        LyricsProvider.preferredProvidersForFetch(
-                            LyricsProvider.parseUserOrderFromStoredCsv(Settings.shared.lyricsProviderOrder),
-                            LyricsProvider.parseEnabledFromStoredCsv(Settings.shared.lyricsEnabledProviders),
-                            Settings.shared.lyricsYoutubeCaptionsEnabled,
-                        )
+                    val providers = Settings.shared.lyricsFetchProviders
                     val baseCandidates =
                         lyricsCandidatesBySong[song.id]
                             ?: run {
