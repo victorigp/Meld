@@ -551,6 +551,7 @@ class MusicService :
     private lateinit var videoMode: AndroidVideoModeController
     val isVideoModeActive: StateFlow<Boolean> get() = videoMode.isVideoModeActive
     val isVideoModeResolving: StateFlow<Boolean> get() = videoMode.isVideoModeResolving
+    val isOfficialAudioWithVideo: StateFlow<Boolean> get() = videoMode.isOfficialAudioWithVideo
     val isVideoViewerVisible: StateFlow<Boolean> get() = videoMode.isVideoViewerVisible
 
     private val castDisconnectSuppression = CastDisconnectSuppression()
@@ -3895,6 +3896,8 @@ class MusicService :
     fun toggleVideoMode() = videoMode.toggleVideoMode()
 
     fun setVideoMode(wantVideo: Boolean) = videoMode.setVideoMode(wantVideo)
+
+    fun toggleOfficialAudioWithVideo() = videoMode.toggleOfficialAudioWithVideo()
 
     fun changeMusicVideoResolution(quality: MusicVideoQuality) = videoMode.changeMusicVideoResolution(quality)
 

@@ -190,6 +190,8 @@ import com.metrolist.shared.constants.MixedPlaylistsJsonKey
 import com.metrolist.shared.constants.MonochromePlayerControlsKey
 import com.metrolist.shared.constants.MultilineSongTitlesKey
 import com.metrolist.shared.constants.MeldMusicVideoOverridesJsonKey
+import com.metrolist.shared.constants.MeldOfficialAudioWithVideoEnabledKey
+import com.metrolist.shared.constants.MeldOfficialAudioWithVideoOverridesJsonKey
 import com.metrolist.shared.constants.MeldSongVideoModeOverridesJsonKey
 import com.metrolist.shared.constants.MusicMembershipKey
 import com.metrolist.shared.constants.MusicVideoCacheJsonKey
@@ -1075,6 +1077,8 @@ class Settings(
     var musicVideoCacheJson by preference(MusicVideoCacheJsonKey, "{}")
     var meldMusicVideoOverridesJson by preference(MeldMusicVideoOverridesJsonKey, "{}")
     var meldSongVideoModeOverridesJson by preference(MeldSongVideoModeOverridesJsonKey, "{}")
+    var meldOfficialAudioWithVideoOverridesJson by preference(MeldOfficialAudioWithVideoOverridesJsonKey, "{}")
+    var meldOfficialAudioWithVideoEnabled by preference(MeldOfficialAudioWithVideoEnabledKey, false)
     var musicVideoPlaybackEnabled by preference(MusicVideoPlaybackEnabledKey, true)
     var musicVideoQuality by preference(MusicVideoQualityKey, MusicVideoQuality.AUTO)
     var youtubeCanvasQuality by preference(YouTubeCanvasQualityKey, MusicVideoQuality.P480)

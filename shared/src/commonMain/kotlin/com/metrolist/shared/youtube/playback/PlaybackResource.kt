@@ -54,6 +54,7 @@ data class PlaybackResource(
     val videoHeaders: Map<String, String>? = null,
     val videoClientName: String? = null,
     val videoProfileId: String? = null,
+    val videoStartOffsetMs: Long? = null,
 ) {
     val networkUrl: String?
         get() =

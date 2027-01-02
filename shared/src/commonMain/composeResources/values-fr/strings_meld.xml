@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!-- Meld's own strings in French. The English ones are values/strings_meld.xml. -->
 
@@ -207,7 +207,8 @@
     <string name="meld_next_music_video_not_found">Aucune autre vidéo trouvée pour ce titre</string>
     <string name="meld_next_music_video_error">Impossible de charger une autre vidéo</string>
     <string name="meld_music_video_reset">Vidéo initiale restaurée</string>
-    <string name="meld_lyrics_offset_decrease">Retarder les paroles de 50 ms</string>
-    <string name="meld_lyrics_offset_increase">Avancer les paroles de 50 ms</string>
+    <string name="meld_lyrics_offset_decrease">Retarder les paroles de 250 ms</string>
+    <string name="meld_lyrics_offset_increase">Avancer les paroles de 250 ms</string>
     <string name="meld_next_lyrics">Paroles suivantes</string>
+    <string name="meld_official_audio_with_video">Audio officiel avec vidéo</string>
 </resources>

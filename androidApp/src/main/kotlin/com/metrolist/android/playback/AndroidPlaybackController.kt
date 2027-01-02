@@ -168,6 +168,10 @@ class AndroidPlaybackController(
         connection.setVideoMode(wantVideo)
     }
 
+    override fun toggleOfficialAudioWithVideo() {
+        connection.toggleOfficialAudioWithVideo()
+    }
+
     override fun nextMusicVideo() {
         connection.nextMusicVideo()
     }

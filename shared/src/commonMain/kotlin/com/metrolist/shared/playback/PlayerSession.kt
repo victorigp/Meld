@@ -8,6 +8,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.MusicVideoQuality
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.youtube.playback.PlaybackResource
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 interface PlayerSession {
@@ -38,6 +39,7 @@ interface PlayerSession {
     val isVideoModeActive: StateFlow<Boolean>
     val retimeLyricsOnVideoMode: Boolean get() = true
     val isVideoModeResolving: StateFlow<Boolean>
+    val isOfficialAudioWithVideo: StateFlow<Boolean> get() = MutableStateFlow(false)
     val isVideoViewerVisible: StateFlow<Boolean>
     val currentPlaybackResource: StateFlow<PlaybackResource?>
     val videoPlaybackResource: StateFlow<PlaybackResource?>
@@ -137,6 +139,8 @@ interface PlayerSession {
     fun toggleVideoMode()
 
     fun setVideoMode(wantVideo: Boolean)
+
+    fun toggleOfficialAudioWithVideo() = Unit
 
     fun changeMusicVideoResolution(quality: MusicVideoQuality)
 

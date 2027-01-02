@@ -344,6 +344,8 @@ class PlaybackControllerPlayerSession(
 
     override fun setVideoMode(wantVideo: Boolean) = controller.setVideoMode(wantVideo)
 
+    override fun toggleOfficialAudioWithVideo() = controller.toggleOfficialAudioWithVideo()
+
     override fun nextMusicVideo() = controller.nextMusicVideo()
 
     override fun resetMusicVideo() = controller.resetMusicVideo()

@@ -43,6 +43,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.AudioSink.AudioTrackConfig
+import androidx.media3.exoplayer.source.ClippingMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.LoadEventInfo
 import androidx.media3.exoplayer.source.MediaLoadData
@@ -3100,8 +3101,8 @@ class ExoPlaybackPlayer(
                         playbackPositionMs = position,
                         initialPlayerTimeMs = initial,
                         logger = MetrolistInnerTubeLogger,
-                        tokenSupplier = resource.sabrTokenSupplier,
-                        onAttestationPending = resource.onSabrAttestationPending,
+                        tokenSupplier = resource.sabrVideoTokenSupplier ?: resource.sabrTokenSupplier,
+                        onAttestationPending = resource.onSabrVideoAttestationPending ?: resource.onSabrAttestationPending,
                     )
                 },
                 seekPrerollMs = SabrInputStream.VIDEO_SEEK_PREROLL_MS,
@@ -4621,8 +4622,8 @@ internal fun buildVideoMediaSource(
             deferStart = cacheDataSource != null,
             initialPositionMs = initialPositionMs,
         ) ?: return null
-    val videoUri = if (resource.hasSabrVideo) "metrolist://sabr-video/${resource.videoId}" else resource.videoUrl ?: return null
-    val mimeType = resource.videoMimeType ?: resource.mimeType.takeIf { resource.videoUrl == resource.url }
+    val videoUri = if (resource.hasSabrVideo) "metrolist://sabr-video/${resource.musicVideoId ?: resource.videoId}" else resource.videoUrl ?: return null
+    val mimeType = resource.videoMimeType ?: resource.mimeType.takeIf { resource.musicVideoId == null && resource.videoUrl == resource.url }
     return buildStreamingMediaSource(cacheDataSource?.invoke(factory) ?: factory, videoUri, mimeType)
 }
 
@@ -4654,8 +4655,8 @@ internal fun buildVideoDataSourceFactory(
                         },
                         initialPlayerTimeMs = initial,
                         logger = MetrolistInnerTubeLogger,
-                        tokenSupplier = resource.sabrTokenSupplier,
-                        onAttestationPending = resource.onSabrAttestationPending,
+                        tokenSupplier = resource.sabrVideoTokenSupplier ?: resource.sabrTokenSupplier,
+                        onAttestationPending = resource.onSabrVideoAttestationPending ?: resource.onSabrAttestationPending,
                     )
                 },
                 tempDirectory = context.cacheDir,
@@ -4736,6 +4737,7 @@ private fun buildDirectDataSourceFactory(
 ): DataSource.Factory {
     val size = if (video) resource.videoContentLengthBytes else resource.contentLengthBytes
     val url = if (video) checkNotNull(resource.videoUrl) else resource.url
+    val headers = if (video) resource.videoHeaders ?: resource.headers else resource.headers
     if (url.startsWith("${LegacyAudioFile.SCHEME}:")) {
         val path = checkNotNull(url.toUri().path)
         val manifest = checkNotNull(LegacyAudioFile.fromPath(context, path))
@@ -4750,7 +4752,7 @@ private fun buildDirectDataSourceFactory(
         val source =
             HttpRangeInputStream(
                 url = url,
-                requestHeaders = resource.headers,
+                requestHeaders = headers,
                 mediaSize = size,
                 chunkSize = directMediaChunkSize(resource, video),
                 prefetchAhead = !video,
@@ -4773,7 +4775,7 @@ private fun buildDirectDataSourceFactory(
     return DefaultDataSource.Factory(
         context,
         StatusReportingHttpDataSourceFactory(
-            DefaultHttpDataSource.Factory().setDefaultRequestProperties(resource.headers),
+            DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers),
             onResponseStatus,
         ),
     )
@@ -4799,8 +4801,9 @@ internal fun buildMediaSource(
             deferAudioStart,
             initialPositionMs,
         )
-    val videoSource =
-        if (resource.videoUrl == resource.url) {
+    val startOffsetMs = resource.videoStartOffsetMs?.takeIf { it > 0L } ?: 0L
+    val baseVideoSource =
+        if (resource.musicVideoId == null && resource.videoUrl == resource.url) {
             null
         } else {
             buildVideoMediaSource(
@@ -4809,8 +4812,17 @@ internal fun buildMediaSource(
                 httpClient,
                 onResponseStatus,
                 onVideoSourceOpened,
-                initialPositionMs = initialPositionMs,
+                initialPositionMs = initialPositionMs + startOffsetMs,
             )
+        }
+    val videoSource =
+        if (baseVideoSource != null && startOffsetMs > 0L) {
+            ClippingMediaSource
+                .Builder(baseVideoSource)
+                .setStartPositionMs(startOffsetMs)
+                .build()
+        } else {
+            baseVideoSource
         }
     Timber.tag(MUSIC_VIDEO_TAG).d(
         "media source built videoId=%s merged=%s audioMime=%s videoMime=%s videoItag=%s size=%sx%s",

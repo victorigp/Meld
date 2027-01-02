@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.Player
 import com.meld.player.MusicVideoOverrides
+import com.meld.player.withMergedVideo
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.listentogether.AndroidListenTogetherManager
 import com.metrolist.shared.api.musicvideo.CounterpartPositionMap
@@ -88,6 +89,9 @@ internal class AndroidVideoModeController(
     val isVideoModeActive: StateFlow<Boolean> = _isVideoModeActive.asStateFlow()
     private val _isVideoModeResolving = MutableStateFlow(false)
     val isVideoModeResolving: StateFlow<Boolean> = _isVideoModeResolving.asStateFlow()
+    private val _isOfficialAudioWithVideo = MutableStateFlow(false)
+    val isOfficialAudioWithVideo: StateFlow<Boolean> = _isOfficialAudioWithVideo.asStateFlow()
+    private var lastOfficialAudioWithVideo = Settings.shared.meldOfficialAudioWithVideoEnabled
     private val _isVideoViewerVisible = MutableStateFlow(Settings.shared.videoViewerVisible)
     val isVideoViewerVisible: StateFlow<Boolean> = _isVideoViewerVisible.asStateFlow()
     private var videoModeJob: Job? = null
@@ -96,6 +100,8 @@ internal class AndroidVideoModeController(
     private var videoModeSongId: String? = null
     private var videoModePositionMap: CounterpartPositionMap? = null
     private var videoModeOriginalAudioSong: SongItem? = null
+    private var videoModeActiveVideoSong: SongItem? = null
+    private var videoModeActiveVideoId: String? = null
     private var videoModeInitialPositionMap: CounterpartPositionMap? = null
 
     init {
@@ -202,7 +208,10 @@ internal class AndroidVideoModeController(
     fun markQueueTarget(songId: String) {
         if (songId != videoModeSongId) {
             videoModeOriginalAudioSong = null
+            videoModeActiveVideoSong = null
+            videoModeActiveVideoId = null
             videoModePositionMap = null
+            _isOfficialAudioWithVideo.value = false
         }
         videoModeSongId = songId
     }
@@ -244,6 +253,28 @@ internal class AndroidVideoModeController(
         }
         _isVideoModeActive.value = hasVideo
         videoModeSongId = song.id.takeIf { hasVideo }
+        if (hasVideo && !_isOfficialAudioWithVideo.value && videoModeJob?.isActive != true) {
+            val originalId = videoModeOriginalAudioSong?.id ?: song.originalQueueItemId
+            val savedForOriginal =
+                originalId
+                    ?.takeIf { it != song.id }
+                    ?.let(MusicVideoOverrides::getPreferredOfficialAudioWithVideo)
+            val savedForSong = MusicVideoOverrides.getPreferredOfficialAudioWithVideo(song.id)
+            val effectiveSaved = savedForOriginal ?: savedForSong
+            val shouldUseOfficialAudio = effectiveSaved ?: lastOfficialAudioWithVideo
+            if (effectiveSaved != null) {
+                lastOfficialAudioWithVideo = effectiveSaved
+            }
+            if (shouldUseOfficialAudio &&
+                !song.id.startsWith("local_") && !song.isLocal && !song.isUploaded && !song.isPodcast
+            ) {
+                applyOfficialAudioWithVideo(
+                    enableOfficialAudio = true,
+                    persist = false,
+                    initialSourceSong = song,
+                )
+            }
+        }
     }
 
     fun toggleVideoMode() {
@@ -284,6 +315,292 @@ internal class AndroidVideoModeController(
         if (_isVideoModeActive.value) requestVideoMode(wantVideo = true)
     }
 
+    fun toggleOfficialAudioWithVideo() {
+        applyOfficialAudioWithVideo(
+            enableOfficialAudio = !_isOfficialAudioWithVideo.value,
+            persist = true,
+        )
+    }
+
+    private fun applyOfficialAudioWithVideo(
+        enableOfficialAudio: Boolean,
+        persist: Boolean,
+        initialSourceSong: SongItem? = null,
+    ) {
+        if (!Settings.shared.musicVideoPlaybackEnabled || _isVideoModeResolving.value || !_isVideoModeActive.value) return
+        val sync = AndroidDeviceConnect.manager.remote
+        if (sync.isFollowing || sync.isActive || AndroidListenTogetherManager.isGuestPlaybackLocked) {
+            if (persist && sync.isActive) sync.reportError(DcSyncError.NOT_ALLOWED)
+            return
+        }
+        val sourceSong = initialSourceSong ?: player.currentSong.value ?: return
+        if (sourceSong.id.startsWith("local_") || sourceSong.isLocal || sourceSong.isUploaded || sourceSong.isPodcast) return
+        val target =
+            PlaybackTarget(
+                songId = sourceSong.id,
+                playbackInstanceId = player.currentPlaybackInstanceId,
+                queueRequestId = player.latestQueuePlaybackRequestId,
+            )
+        val generation = ++videoModeGeneration
+        videoModeJob?.cancel()
+        metadataUpdateJob?.cancel()
+        metadataUpdateJob = null
+        _isVideoModeResolving.value = true
+        videoModeJob =
+            scope.launch(Dispatchers.Main.immediate, start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    if (enableOfficialAudio) {
+                        val currentResource = player.currentPlaybackResource.value
+                        val knownOriginal = originalAudioForVideo(sourceSong.id, videoModeSongId, videoModeOriginalAudioSong)
+                        val (officialAudioSong, audioToVideoMap) =
+                            when {
+                                knownOriginal != null && knownOriginal.id != sourceSong.id -> {
+                                    knownOriginal to videoModePositionMap
+                                }
+
+                                sourceSong.originalQueueItemId != null && sourceSong.originalQueueItemId != sourceSong.id -> {
+                                    val restored =
+                                        runCatching {
+                                            GlobalYouTubeRepository.instance.getSongMetadata(sourceSong.originalQueueItemId!!)
+                                        }.getOrNull()
+                                    if (restored != null) {
+                                        restored to videoModePositionMap
+                                    } else {
+                                        null to null
+                                    }
+                                }
+
+                                sourceSong.isVideoSong -> {
+                                    when (val result = musicVideoResolver.resolveMusicTrack(sourceSong)) {
+                                        is MusicTrackResult.Found -> {
+                                            result.song to result.positionMap?.reversed()
+                                        }
+
+                                        MusicTrackResult.NotFound, MusicTrackResult.Error -> {
+                                            null to null
+                                        }
+                                    }
+                                }
+
+                                currentResource?.musicVideoId != null -> {
+                                    sourceSong to currentResource.musicVideoPositionMap
+                                }
+
+                                else -> {
+                                    null to null
+                                }
+                            }
+                        if (officialAudioSong == null) {
+                            if (persist && isCurrentVideoModeTarget(target, generation)) {
+                                onError(getString(Res.string.music_track_unavailable))
+                            }
+                            return@launch
+                        }
+                        if (!isCurrentVideoModeTarget(target, generation)) return@launch
+
+                        val videoId =
+                            if (officialAudioSong.id == sourceSong.id) {
+                                currentResource?.musicVideoId ?: return@launch
+                            } else {
+                                sourceSong.id
+                            }
+                        val videoSongForRefetch =
+                            if (officialAudioSong.id == sourceSong.id) {
+                                runCatching { GlobalYouTubeRepository.instance.getSongMetadata(videoId) }.getOrNull()
+                                    ?: SongItem(
+                                        id = videoId,
+                                        title = sourceSong.title,
+                                        thumbnail = sourceSong.thumbnail,
+                                        artists = sourceSong.artists,
+                                        album = null,
+                                        duration = sourceSong.duration,
+                                        isExplicit = sourceSong.isExplicit,
+                                        musicVideoType = MUSIC_VIDEO_TYPE_OMV,
+                                        queueSourceTitle = sourceSong.queueSourceTitle,
+                                    )
+                            } else {
+                                sourceSong
+                            }
+
+                        fun canCommit(): Boolean =
+                            Settings.shared.musicVideoPlaybackEnabled &&
+                                isCurrentVideoModeTarget(target, generation) &&
+                                !sync.isActive && !AndroidListenTogetherManager.isGuestPlaybackLocked
+                        if (!canCommit()) return@launch
+
+                        val audioResource = fetchPlaybackResource(officialAudioSong, false)
+                        if (!canCommit()) return@launch
+                        if (audioResource == null) {
+                            if (persist) onError(getString(Res.string.music_track_unavailable))
+                            return@launch
+                        }
+
+                        val videoResource =
+                            currentResource?.takeIf {
+                                it.hasVideo && (it.musicVideoId == videoId || it.videoId == videoId)
+                            } ?: fetchPlaybackResource(videoSongForRefetch, true)
+                        if (!canCommit()) return@launch
+                        if (videoResource == null || !videoResource.hasVideo) {
+                            if (persist) onError(getString(Res.string.music_video_unavailable))
+                            return@launch
+                        }
+
+                        val merged = audioResource.withMergedVideo(videoResource, audioToVideoMap)
+                        val playbackSong =
+                            if (officialAudioSong.id != sourceSong.id) {
+                                officialAudioSong.copy(
+                                    queuePlaylistId = sourceSong.queuePlaylistId,
+                                    originalQueueItemId = sourceSong.originalQueueItemId ?: sourceSong.id,
+                                    playlistOccurrenceId = sourceSong.playlistOccurrenceIdentity(),
+                                    duration = audioResource.durationSeconds ?: officialAudioSong.duration,
+                                )
+                            } else {
+                                sourceSong
+                            }
+                        val videoToAudioMap = audioToVideoMap?.reversed()
+                        videoModeSongId = playbackSong.id
+                        val committed =
+                            player.prepareAndPlay(
+                                seekSource = PlaybackSeekSource("replacement", mapOf("reason" to "official_audio_with_video")),
+                                song = playbackSong,
+                                resource = merged,
+                                positionMs =
+                                    clampToDuration(
+                                        playbackSong,
+                                        videoToAudioMap?.mapPosition(player.getRealtimePositionMs()) ?: player.getRealtimePositionMs(),
+                                    ),
+                                resumePlayback = player.wantsPlayback,
+                                shouldCommit = ::canCommit,
+                                replaceCurrentQueueItem = playbackSong.id != sourceSong.id,
+                                positionMsProvider = {
+                                    clampToDuration(
+                                        playbackSong,
+                                        videoToAudioMap?.mapPosition(player.getRealtimePositionMs()) ?: player.getRealtimePositionMs(),
+                                    )
+                                },
+                                replaceInForeground = true,
+                            )
+                        if (!committed) {
+                            videoModeSongId = sourceSong.id
+                            return@launch
+                        }
+                        videoModeSongId = playbackSong.id
+                        videoModeOriginalAudioSong = playbackSong
+                        videoModeActiveVideoSong = videoSongForRefetch
+                        videoModeActiveVideoId = videoId
+                        videoModePositionMap = audioToVideoMap
+                        _isVideoModeActive.value = true
+                        _isOfficialAudioWithVideo.value = true
+                        lastOfficialAudioWithVideo = true
+                        if (persist) {
+                            Settings.shared.meldOfficialAudioWithVideoEnabled = true
+                            MusicVideoOverrides.setPreferredOfficialAudioWithVideo(playbackSong.id, true)
+                            if (videoId != playbackSong.id) {
+                                MusicVideoOverrides.setPreferredOfficialAudioWithVideo(videoId, true)
+                            }
+                        }
+                        setVideoViewerVisible(true)
+                    } else {
+                        val videoId = videoModeActiveVideoId
+                        val videoSong =
+                            videoModeActiveVideoSong
+                                ?: videoId?.let { id ->
+                                    runCatching { GlobalYouTubeRepository.instance.getSongMetadata(id) }.getOrNull()
+                                        ?: SongItem(
+                                            id = id,
+                                            title = sourceSong.title,
+                                            thumbnail = sourceSong.thumbnail,
+                                            artists = sourceSong.artists,
+                                            album = null,
+                                            duration = sourceSong.duration,
+                                            isExplicit = sourceSong.isExplicit,
+                                            musicVideoType = MUSIC_VIDEO_TYPE_OMV,
+                                            queueSourceTitle = sourceSong.queueSourceTitle,
+                                        )
+                                }
+                                ?: return@launch
+
+                        fun canCommit(): Boolean =
+                            Settings.shared.musicVideoPlaybackEnabled &&
+                                isCurrentVideoModeTarget(target, generation) &&
+                                !sync.isActive && !AndroidListenTogetherManager.isGuestPlaybackLocked
+                        if (!canCommit()) return@launch
+
+                        val videoResource = fetchPlaybackResource(videoSong, true)
+                        if (!canCommit()) return@launch
+                        if (videoResource == null || !videoResource.hasVideo) {
+                            if (persist) onError(getString(Res.string.music_video_unavailable))
+                            return@launch
+                        }
+                        val playbackSong =
+                            videoSong.copy(
+                                queuePlaylistId = sourceSong.queuePlaylistId,
+                                originalQueueItemId = sourceSong.originalQueueItemId ?: sourceSong.id,
+                                playlistOccurrenceId = sourceSong.playlistOccurrenceIdentity(),
+                                duration = videoResource.durationSeconds ?: videoSong.duration,
+                            )
+                        val audioToVideoMap = videoModePositionMap
+                        videoModeSongId = playbackSong.id
+                        val committed =
+                            player.prepareAndPlay(
+                                seekSource = PlaybackSeekSource("replacement", mapOf("reason" to "video_own_audio")),
+                                song = playbackSong,
+                                resource = videoResource,
+                                positionMs =
+                                    clampToDuration(
+                                        playbackSong,
+                                        audioToVideoMap?.mapPosition(player.getRealtimePositionMs()) ?: player.getRealtimePositionMs(),
+                                    ),
+                                resumePlayback = player.wantsPlayback,
+                                shouldCommit = ::canCommit,
+                                replaceCurrentQueueItem = playbackSong.id != sourceSong.id,
+                                positionMsProvider = {
+                                    clampToDuration(
+                                        playbackSong,
+                                        audioToVideoMap?.mapPosition(player.getRealtimePositionMs()) ?: player.getRealtimePositionMs(),
+                                    )
+                                },
+                                replaceInForeground = true,
+                            )
+                        if (!committed) {
+                            videoModeSongId = sourceSong.id
+                            return@launch
+                        }
+                        videoModeSongId = playbackSong.id
+                        videoModeOriginalAudioSong = sourceSong
+                        videoModeActiveVideoSong = null
+                        videoModeActiveVideoId = null
+                        _isVideoModeActive.value = true
+                        _isOfficialAudioWithVideo.value = false
+                        lastOfficialAudioWithVideo = false
+                        if (persist) {
+                            Settings.shared.meldOfficialAudioWithVideoEnabled = false
+                            MusicVideoOverrides.setPreferredOfficialAudioWithVideo(sourceSong.id, false)
+                            if (playbackSong.id != sourceSong.id) {
+                                MusicVideoOverrides.setPreferredOfficialAudioWithVideo(playbackSong.id, false)
+                            }
+                        }
+                        setVideoViewerVisible(true)
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    if (persist && isCurrentVideoModeTarget(target, generation)) {
+                        onError(
+                            getString(
+                                if (enableOfficialAudio) Res.string.music_track_unavailable else Res.string.music_video_unavailable,
+                            ),
+                        )
+                    }
+                } finally {
+                    if (generation == videoModeGeneration) {
+                        _isVideoModeResolving.value = false
+                        player.reconcileVideoSurfaceState()
+                    }
+                }
+            }
+    }
+
     fun nextMusicVideo() {
         if (!Settings.shared.musicVideoPlaybackEnabled || _isVideoModeResolving.value || !_isVideoModeActive.value) return
         val sync = AndroidDeviceConnect.manager.remote
@@ -310,7 +627,9 @@ internal class AndroidVideoModeController(
         videoModeJob =
             scope.launch(Dispatchers.Main.immediate, start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    val initialVideo = MusicVideoOverrides.getInitialVideo(originalId) ?: sourceSong
+                    val keepOfficialAudio = _isOfficialAudioWithVideo.value
+                    val currentVideoSong = (videoModeActiveVideoSong.takeIf { keepOfficialAudio }) ?: sourceSong
+                    val initialVideo = MusicVideoOverrides.getInitialVideo(originalId) ?: currentVideoSong
                     val rawCandidates =
                         searchAlternativeVideos(keySong)
                             ?: run {
@@ -320,7 +639,7 @@ internal class AndroidVideoModeController(
                                 return@launch
                             }
                     val candidates = (listOf(initialVideo) + rawCandidates).distinctBy { it.id }
-                    val nextCandidate = MusicVideoOverrides.pickNextCandidate(candidates, sourceSong.id)
+                    val nextCandidate = MusicVideoOverrides.pickNextCandidate(candidates, currentVideoSong.id)
                     if (nextCandidate == null) {
                         if (isCurrentVideoModeTarget(target, generation)) {
                             onError(getString(Res.string.meld_next_music_video_not_found))
@@ -351,21 +670,8 @@ internal class AndroidVideoModeController(
                         } else {
                             playbackSong
                         }
-                    val committed =
-                        player.prepareAndPlay(
-                            seekSource = PlaybackSeekSource("replacement", mapOf("reason" to "next_music_video")),
-                            song = resolvedSong,
-                            resource = resource,
-                            positionMs = clampToDuration(resolvedSong, player.getRealtimePositionMs()),
-                            resumePlayback = player.wantsPlayback,
-                            shouldCommit = ::canCommit,
-                            replaceCurrentQueueItem = resolvedSong.id != sourceSong.id,
-                            positionMsProvider = { clampToDuration(resolvedSong, player.getRealtimePositionMs()) },
-                            replaceInForeground = true,
-                        )
-                    if (!committed) return@launch
                     if (MusicVideoOverrides.getInitialVideo(originalId) == null) {
-                        MusicVideoOverrides.setInitialVideo(originalId, sourceSong)
+                        MusicVideoOverrides.setInitialVideo(originalId, currentVideoSong)
                         videoModeInitialPositionMap = videoModePositionMap
                     }
                     val restoredPositionMap =
@@ -374,14 +680,39 @@ internal class AndroidVideoModeController(
                         } else {
                             null
                         }
+                    val commitSong = if (keepOfficialAudio) sourceSong else resolvedSong
+                    val commitResource =
+                        if (keepOfficialAudio) {
+                            val audioResource = player.currentPlaybackResource.value ?: fetchPlaybackResource(sourceSong, false)
+                            if (audioResource == null || !canCommit()) return@launch
+                            audioResource.withMergedVideo(resource, restoredPositionMap)
+                        } else {
+                            resource
+                        }
+                    val committed =
+                        player.prepareAndPlay(
+                            seekSource = PlaybackSeekSource("replacement", mapOf("reason" to "next_music_video")),
+                            song = commitSong,
+                            resource = commitResource,
+                            positionMs = clampToDuration(commitSong, player.getRealtimePositionMs()),
+                            resumePlayback = player.wantsPlayback,
+                            shouldCommit = ::canCommit,
+                            replaceCurrentQueueItem = commitSong.id != sourceSong.id,
+                            positionMsProvider = { clampToDuration(commitSong, player.getRealtimePositionMs()) },
+                            replaceInForeground = true,
+                        )
+                    if (!committed) return@launch
                     MusicVideoOverrides.set(originalId, resolvedSong.id)
                     MusicVideoOverrides.setPreferredVideoMode(originalId, true)
                     if (keySong.id != originalId) {
                         MusicVideoOverrides.set(keySong.id, resolvedSong.id)
                     }
-                    videoModeSongId = resolvedSong.id
+                    videoModeSongId = commitSong.id
                     videoModePositionMap = restoredPositionMap
-                    videoModeOriginalAudioSong = originalAudio ?: sourceSong.takeIf { !sourceSong.isVideoSong }
+                    videoModeOriginalAudioSong =
+                        if (keepOfficialAudio) sourceSong else originalAudio ?: sourceSong.takeIf { !sourceSong.isVideoSong }
+                    videoModeActiveVideoSong = if (keepOfficialAudio) resolvedSong else null
+                    videoModeActiveVideoId = if (keepOfficialAudio) resolvedSong.id else null
                     _isVideoModeActive.value = true
                     setVideoViewerVisible(true)
                 } catch (error: CancellationException) {
@@ -491,8 +822,10 @@ internal class AndroidVideoModeController(
                                 keySong to null
                             }
                         }
+                    val keepOfficialAudio = _isOfficialAudioWithVideo.value
+                    val currentVideoSong = (videoModeActiveVideoSong.takeIf { keepOfficialAudio }) ?: sourceSong
                     if (!isCurrentVideoModeTarget(target, generation)) return@launch
-                    if (targetSong.id == sourceSong.id) {
+                    if (targetSong.id == currentVideoSong.id) {
                         onInfo(getString(Res.string.meld_music_video_reset))
                         return@launch
                     }
@@ -519,22 +852,33 @@ internal class AndroidVideoModeController(
                         } else {
                             playbackSong
                         }
+                    val commitSong = if (keepOfficialAudio) sourceSong else resolvedSong
+                    val commitResource =
+                        if (keepOfficialAudio) {
+                            val audioResource = player.currentPlaybackResource.value ?: fetchPlaybackResource(sourceSong, false)
+                            if (audioResource == null || !canCommit()) return@launch
+                            audioResource.withMergedVideo(resource, positionMap)
+                        } else {
+                            resource
+                        }
                     val committed =
                         player.prepareAndPlay(
                             seekSource = PlaybackSeekSource("replacement", mapOf("reason" to "reset_music_video")),
-                            song = resolvedSong,
-                            resource = resource,
-                            positionMs = clampToDuration(resolvedSong, player.getRealtimePositionMs()),
+                            song = commitSong,
+                            resource = commitResource,
+                            positionMs = clampToDuration(commitSong, player.getRealtimePositionMs()),
                             resumePlayback = player.wantsPlayback,
                             shouldCommit = ::canCommit,
-                            replaceCurrentQueueItem = resolvedSong.id != sourceSong.id,
-                            positionMsProvider = { clampToDuration(resolvedSong, player.getRealtimePositionMs()) },
+                            replaceCurrentQueueItem = commitSong.id != sourceSong.id,
+                            positionMsProvider = { clampToDuration(commitSong, player.getRealtimePositionMs()) },
                             replaceInForeground = true,
                         )
                     if (!committed) return@launch
-                    videoModeSongId = resolvedSong.id
+                    videoModeSongId = commitSong.id
                     videoModePositionMap = positionMap
-                    videoModeOriginalAudioSong = originalAudio
+                    videoModeOriginalAudioSong = if (keepOfficialAudio) sourceSong else originalAudio
+                    videoModeActiveVideoSong = if (keepOfficialAudio) resolvedSong else null
+                    videoModeActiveVideoId = if (keepOfficialAudio) resolvedSong.id else null
                     _isVideoModeActive.value = true
                     setVideoViewerVisible(true)
                     onInfo(getString(Res.string.meld_music_video_reset))
@@ -690,6 +1034,9 @@ internal class AndroidVideoModeController(
                                 return@launch
                             }
                         }
+                    } else if (!wantVideo && _isOfficialAudioWithVideo.value) {
+                        playbackSong = sourceSong
+                        positionMap = null
                     } else if (!wantVideo && originalAudio != null) {
                         playbackSong = originalAudio
                         positionMap = videoModePositionMap?.reversed()
@@ -817,29 +1164,54 @@ internal class AndroidVideoModeController(
                         playbackSong = playbackSong.copy(duration = resource.durationSeconds)
                     }
                     val transitionPositionMap = positionMap.takeUnless { wantVideo && wasVideoModeActive }
+                    var mergedOfficialAudioSong: SongItem? = null
+                    var mergedVideoSong: SongItem? = null
+                    var effectivePlaybackSong = playbackSong
+                    var effectiveTransitionPositionMap = transitionPositionMap
+
+                    if (wantVideo && !wasVideoModeActive && !sourceSong.isVideoSong && playbackSong.id != sourceSong.id) {
+                        val originalId = sourceSong.originalQueueItemId ?: sourceSong.id
+                        val savedForOriginal = MusicVideoOverrides.getPreferredOfficialAudioWithVideo(originalId)
+                        val savedForVideo = MusicVideoOverrides.getPreferredOfficialAudioWithVideo(playbackSong.id)
+                        val effectiveSaved = savedForOriginal ?: savedForVideo
+                        val shouldUseOfficialAudio = effectiveSaved ?: lastOfficialAudioWithVideo
+                        if (effectiveSaved != null) {
+                            lastOfficialAudioWithVideo = effectiveSaved
+                        }
+                        if (shouldUseOfficialAudio) {
+                            val audioResource = fetchPlaybackResource(sourceSong, false)
+                            if (audioResource != null && canCommit()) {
+                                resource = audioResource.withMergedVideo(resource, positionMap)
+                                mergedOfficialAudioSong = sourceSong
+                                mergedVideoSong = playbackSong
+                                effectivePlaybackSong = sourceSong
+                                effectiveTransitionPositionMap = null
+                            }
+                        }
+                    }
 
                     fun targetPositionFor(sourcePositionMs: Long): Long {
-                        val mappedPositionMs = transitionPositionMap?.mapPosition(sourcePositionMs) ?: sourcePositionMs
-                        return if (wantVideo) {
+                        val mappedPositionMs = effectiveTransitionPositionMap?.mapPosition(sourcePositionMs) ?: sourcePositionMs
+                        return if (wantVideo && mergedOfficialAudioSong == null) {
                             mappedPositionMs.coerceAtLeast(0L)
                         } else {
-                            clampToDuration(playbackSong, mappedPositionMs)
+                            clampToDuration(effectivePlaybackSong, mappedPositionMs)
                         }
                     }
                     val currentPositionMs = player.getRealtimePositionMs()
-                    val positionMs = transitionPositionMap?.mapPosition(currentPositionMs) ?: currentPositionMs
+                    val positionMs = effectiveTransitionPositionMap?.mapPosition(currentPositionMs) ?: currentPositionMs
                     val resumePlayback = player.wantsPlayback
-                    videoModeSongId = playbackSong.id
+                    videoModeSongId = effectivePlaybackSong.id
                     val targetPositionMs = targetPositionFor(currentPositionMs)
                     Timber.tag(MUSIC_VIDEO_TAG).d(
                         "mode prepare generation=%d targetVideoId=%s fromPositionMs=%d mappedPositionMs=%d targetPositionMs=%d resume=%s replaceQueueItem=%s",
                         generation,
-                        playbackSong.id,
+                        effectivePlaybackSong.id,
                         currentPositionMs,
                         positionMs,
                         targetPositionMs,
                         resumePlayback,
-                        playbackSong.id != sourceSong.id,
+                        effectivePlaybackSong.id != sourceSong.id,
                     )
 
                     var committed = false
@@ -849,13 +1221,13 @@ internal class AndroidVideoModeController(
                         committed =
                             player.prepareAndPlay(
                                 seekSource = PlaybackSeekSource("replacement", mapOf("reason" to "video_mode")),
-                                song = playbackSong,
+                                song = effectivePlaybackSong,
                                 resource = resource,
                                 positionMs = targetPositionFor(player.getRealtimePositionMs()),
                                 resumePlayback = resumePlayback,
                                 shouldCommit = ::canCommit,
                                 onPrepareFailure = { prepareFailure = it },
-                                replaceCurrentQueueItem = playbackSong.id != sourceSong.id,
+                                replaceCurrentQueueItem = effectivePlaybackSong.id != sourceSong.id,
                                 positionMsProvider = { targetPositionFor(player.getRealtimePositionMs()) },
                                 replaceInForeground = wantVideo,
                             )
@@ -916,7 +1288,7 @@ internal class AndroidVideoModeController(
                         return@launch
                     }
 
-                    videoModeSongId = playbackSong.id
+                    videoModeSongId = effectivePlaybackSong.id
                     videoModePositionMap =
                         when {
                             !wantVideo -> null
@@ -926,14 +1298,35 @@ internal class AndroidVideoModeController(
                     videoModeOriginalAudioSong =
                         when {
                             !wantVideo -> null
+                            mergedOfficialAudioSong != null -> mergedOfficialAudioSong
                             wasVideoModeActive -> videoModeOriginalAudioSong
                             sourceSong.id != playbackSong.id -> sourceSong
                             else -> null
                         }
                     _isVideoModeActive.value = wantVideo
+                    _isOfficialAudioWithVideo.value = mergedOfficialAudioSong != null
+                    videoModeActiveVideoSong = mergedVideoSong
+                    videoModeActiveVideoId = mergedVideoSong?.id
                     setVideoViewerVisible(wantVideo)
+                    if (wantVideo && mergedOfficialAudioSong == null && sourceSong.isVideoSong && !wasVideoModeActive) {
+                        val savedForSong = MusicVideoOverrides.getPreferredOfficialAudioWithVideo(playbackSong.id)
+                        val shouldUseOfficialAudio = savedForSong ?: lastOfficialAudioWithVideo
+                        if (savedForSong != null) lastOfficialAudioWithVideo = savedForSong
+                        if (shouldUseOfficialAudio) {
+                            metadataDeferred?.cancel()
+                            handedOffMetadataDeferred = true
+                            videoModeJob = null
+                            _isVideoModeResolving.value = false
+                            applyOfficialAudioWithVideo(
+                                enableOfficialAudio = true,
+                                persist = false,
+                                initialSourceSong = playbackSong,
+                            )
+                            return@launch
+                        }
+                    }
                     val pendingMetadata = metadataDeferred
-                    if (pendingMetadata != null && !handedOffMetadataDeferred) {
+                    if (pendingMetadata != null && !handedOffMetadataDeferred && mergedOfficialAudioSong == null) {
                         handedOffMetadataDeferred = true
                         val committedInstanceId = player.currentPlaybackInstanceId
                         val committedOriginId = sourceSong.originalQueueItemId ?: sourceSong.id
@@ -1119,9 +1512,12 @@ internal class AndroidVideoModeController(
         videoModeSongId = null
         videoModePositionMap = null
         videoModeOriginalAudioSong = null
+        videoModeActiveVideoSong = null
+        videoModeActiveVideoId = null
         videoModeInitialPositionMap = null
         _isVideoModeActive.value = false
         _isVideoModeResolving.value = false
+        _isOfficialAudioWithVideo.value = false
         if (resetViewerPreference) {
             setVideoViewerVisible(false)
         }

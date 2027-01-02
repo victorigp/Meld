@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Metrolist Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
@@ -189,6 +189,7 @@ import com.metrolist.shared.generated.resources.cast
 import com.metrolist.shared.generated.resources.collapse
 import com.metrolist.shared.generated.resources.expand
 import com.metrolist.shared.generated.resources.lyrics
+import com.metrolist.shared.generated.resources.meld_official_audio_with_video
 import com.metrolist.shared.generated.resources.menu_seek_backward
 import com.metrolist.shared.generated.resources.menu_seek_forward
 import com.metrolist.shared.generated.resources.more_lyrics_options
@@ -1231,6 +1232,10 @@ fun PlayerScreen(
         ?: remember { mutableStateOf(false) }
     val isVideoModeResolving by playerConnection?.isVideoModeResolving?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
         ?: remember { mutableStateOf(false) }
+    val isOfficialAudioWithVideo by playerConnection
+        ?.isOfficialAudioWithVideo
+        ?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
+        ?: remember { mutableStateOf(false) }
     val showVideoButton =
         Settings.shared.showPlayerVideoButton && platform.supportsVideoPlayback &&
             shouldShowVideoButton(
@@ -2222,6 +2227,7 @@ fun PlayerScreen(
                                     showVideoButton = showVideoButton,
                                     isVideoModeActive = isVideoModeActive,
                                     isVideoModeResolving = isVideoModeResolving,
+                                    isOfficialAudioWithVideo = isOfficialAudioWithVideo,
                                 )
                             } else {
                                 LandscapePlayerContent(
@@ -2270,6 +2276,7 @@ fun PlayerScreen(
                                     showVideoButton = showVideoButton,
                                     isVideoModeActive = isVideoModeActive,
                                     isVideoModeResolving = isVideoModeResolving,
+                                    isOfficialAudioWithVideo = isOfficialAudioWithVideo,
                                     usesFullscreenThumbnail = showFullscreenThumbnailBackground,
                                     usesCanvasThumbnail = usesCanvasThumbnail,
                                     fullscreenSwipeState = activeFullscreenSwipeState,
@@ -2326,8 +2333,11 @@ fun PlayerScreen(
                                             stringResource(Res.string.song)
                                         val videoText =
                                             stringResource(Res.string.video)
+                                        val officialAudioText =
+                                            stringResource(Res.string.meld_official_audio_with_video)
                                         val isVideoActive = isVideoModeActive
                                         val isVideoResolving = isVideoModeResolving
+                                        val isOfficialAudioSelected = isVideoActive && isOfficialAudioWithVideo
                                         val isResolvingToVideo = isVideoResolving && !isVideoActive
                                         val isResolvingToSong = isVideoResolving && isVideoActive
 
@@ -2368,7 +2378,9 @@ fun PlayerScreen(
                                             VintageAudioVideoModeSwitcher(
                                                 songDescription = songText,
                                                 videoDescription = videoText,
+                                                officialAudioDescription = officialAudioText,
                                                 isVideoActive = isVideoActive,
+                                                isOfficialAudioActive = isOfficialAudioWithVideo,
                                                 isResolving = isVideoResolving,
                                                 darkBackdrop = usesDarkBackdropPalette,
                                                 containerColor = topActionContainerColor,
@@ -2380,6 +2392,10 @@ fun PlayerScreen(
                                                 onVideoClick = {
                                                     hapticManager.perform(HapticEvent.PRESS)
                                                     playerConnection?.setVideoMode(true)
+                                                },
+                                                onOfficialAudioClick = {
+                                                    hapticManager.perform(HapticEvent.PRESS)
+                                                    playerConnection?.toggleOfficialAudioWithVideo()
                                                 },
                                             )
                                         }
@@ -2491,7 +2507,7 @@ fun PlayerScreen(
                                                                 hapticManager.perform(HapticEvent.PRESS)
                                                                 playerConnection?.setVideoMode(true)
                                                             },
-                                                            shapes = staticConnectedTrailingButtonShapes(),
+                                                            shapes = staticConnectedMiddleButtonShapes(),
                                                             contentPadding = PaddingValues(0.dp),
                                                             colors =
                                                                 ToggleButtonDefaults.colors(
@@ -2560,6 +2576,76 @@ fun PlayerScreen(
                                                                 onClick = {
                                                                     hapticManager.perform(HapticEvent.PRESS)
                                                                     playerConnection?.setVideoMode(true)
+                                                                },
+                                                            )
+                                                        }
+                                                    },
+                                                )
+
+                                                customItem(
+                                                    buttonGroupContent = {
+                                                        val interactionSource = remember { MutableInteractionSource() }
+                                                        ToggleButton(
+                                                            interactionSource = interactionSource,
+                                                            checked = isOfficialAudioSelected,
+                                                            enabled = isVideoActive && !isVideoResolving,
+                                                            onCheckedChange = {
+                                                                hapticManager.perform(HapticEvent.PRESS)
+                                                                playerConnection?.toggleOfficialAudioWithVideo()
+                                                            },
+                                                            shapes = staticConnectedTrailingButtonShapes(),
+                                                            contentPadding = PaddingValues(0.dp),
+                                                            colors =
+                                                                ToggleButtonDefaults.colors(
+                                                                    containerColor = topActionContainerColor,
+                                                                    contentColor = topActionContentColor,
+                                                                    checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                                                    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                                                                    disabledContainerColor =
+                                                                        topActionContainerColor.copy(
+                                                                            alpha = topActionContainerColor.alpha * 0.5f,
+                                                                        ),
+                                                                    disabledContentColor = topActionContentColor.copy(alpha = 0.38f),
+                                                                ),
+                                                            modifier =
+                                                                Modifier
+                                                                    .size(
+                                                                        width = 46.dp,
+                                                                        height = 40.dp,
+                                                                    ).animateWidth(interactionSource, 12.dp)
+                                                                    .playerControlBlend(),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector =
+                                                                    if (isOfficialAudioSelected) {
+                                                                        MetrolistIcons.Filled.MusicNote
+                                                                    } else {
+                                                                        MetrolistIcons.Outlined.MusicNote
+                                                                    },
+                                                                contentDescription = officialAudioText,
+                                                                modifier = Modifier.size(20.dp),
+                                                            )
+                                                        }
+                                                    },
+                                                    menuContent = {
+                                                        PlayerControlColors {
+                                                            DropdownMenuItem(
+                                                                leadingIcon = {
+                                                                    Icon(
+                                                                        imageVector =
+                                                                            if (isOfficialAudioSelected) {
+                                                                                MetrolistIcons.Filled.MusicNote
+                                                                            } else {
+                                                                                MetrolistIcons.Outlined.MusicNote
+                                                                            },
+                                                                        contentDescription = null,
+                                                                    )
+                                                                },
+                                                                text = { Text(officialAudioText) },
+                                                                enabled = isVideoActive && !isVideoResolving,
+                                                                onClick = {
+                                                                    hapticManager.perform(HapticEvent.PRESS)
+                                                                    playerConnection?.toggleOfficialAudioWithVideo()
                                                                 },
                                                             )
                                                         }
@@ -2738,9 +2824,10 @@ fun PlayerScreen(
                                                         !usesFullscreenThumbnail
                                                 val hasTimedLyrics =
                                                     remember(uiState.lyrics) { LyricsUtils.hasPlaybackTiming(uiState.lyrics) }
+                                                val showInlineActiveLyrics = showActiveLyrics && !overlayLyricsOnVideo
                                                 // Beside the artwork card, synced lyrics take all the height the artwork leaves.
                                                 val activeLyricsFillHeight =
-                                                    showActiveLyrics &&
+                                                    showInlineActiveLyrics &&
                                                         hasTimedLyrics &&
                                                         !usesCanvasThumbnail &&
                                                         !usesFullscreenThumbnail &&
@@ -2769,7 +2856,7 @@ fun PlayerScreen(
                                                         songId = currentSong?.id,
                                                         timingOffsetMs = uiState.lyricsOffsetMs,
                                                         isPlaying = isPlaying,
-                                                        showLyrics = showActiveLyrics,
+                                                        showLyrics = showInlineActiveLyrics,
                                                         textColor = textBackgroundColor,
                                                         isCasting = castState.isConnected,
                                                         isBuffering = castState.isBuffering,

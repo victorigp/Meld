@@ -40,7 +40,7 @@ import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private const val OFFSET_STEP_MS = 50
+private const val OFFSET_STEP_MS = 250
 private const val FEEDBACK_DURATION_MS = 1000
 private val PositiveFeedbackColor = Color(0xFF86EFAC)
 private val NegativeFeedbackColor = Color(0xFFEF4444)
@@ -52,7 +52,7 @@ private data class OffsetFeedbackEvent(
 
 /**
  * Compact overlay row placed on the video or cover art.
- * Shows -50 / +50 lyrics offset buttons (with floating feedback matching SpotifyLyrics)
+ * Shows -250 / +250 lyrics offset buttons (with floating feedback matching SpotifyLyrics)
  * immediately to the left of the fullscreen button whenever lyrics are active.
  */
 @Composable

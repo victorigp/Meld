@@ -277,6 +277,8 @@ interface PlaybackController {
 
     fun setVideoMode(wantVideo: Boolean) = Unit
 
+    fun toggleOfficialAudioWithVideo() = Unit
+
     fun nextMusicVideo() = Unit
 
     fun resetMusicVideo() = Unit

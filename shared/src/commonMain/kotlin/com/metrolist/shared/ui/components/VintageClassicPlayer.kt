@@ -500,6 +500,9 @@ fun VintageAudioVideoModeSwitcher(
     modifier: Modifier = Modifier,
     containerColor: Color? = null,
     contentColor: Color? = null,
+    officialAudioDescription: String? = null,
+    isOfficialAudioActive: Boolean = false,
+    onOfficialAudioClick: (() -> Unit)? = null,
 ) {
     val capsuleShape = RoundedCornerShape(50)
     val isLightAppTheme = isLightPlayerAppTheme()
@@ -548,11 +551,12 @@ fun VintageAudioVideoModeSwitcher(
         }
     val blendModifier =
         if (monochromeControls && isLightAppTheme && !darkBackdrop) Modifier else Modifier.playerControlBlend()
+    val showOfficialAudioButton = officialAudioDescription != null && onOfficialAudioClick != null
     Row(
         modifier =
             modifier
                 .then(blendModifier)
-                .width(96.dp)
+                .width(if (showOfficialAudioButton) 140.dp else 96.dp)
                 .height(36.dp)
                 .clip(capsuleShape)
                 .background(trackColor)
@@ -583,6 +587,25 @@ fun VintageAudioVideoModeSwitcher(
             modifier = Modifier.weight(1f).fillMaxHeight(),
             onClick = onVideoClick,
         )
+        if (showOfficialAudioButton) {
+            VintageAudioVideoModeItem(
+                selected = isVideoActive && isOfficialAudioActive,
+                enabled = isVideoActive && !isResolving,
+                description = officialAudioDescription,
+                icon =
+                    if (isVideoActive && isOfficialAudioActive) {
+                        MetrolistIcons.Filled.MusicNote
+                    } else {
+                        MetrolistIcons.Outlined.MusicNote
+                    },
+                showProgress = false,
+                contentColor = iconColor,
+                selectedContentColor = selectedIconColor,
+                selectedColor = selectedColor,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                onClick = onOfficialAudioClick,
+            )
+        }
     }
 }
 
@@ -600,7 +623,12 @@ private fun VintageAudioVideoModeItem(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(50)
-    val iconTint = if (selected) selectedContentColor else contentColor
+    val iconTint =
+        when {
+            selected -> selectedContentColor
+            !enabled && !showProgress -> contentColor.copy(alpha = 0.38f)
+            else -> contentColor
+        }
     Box(
         modifier =
             modifier

@@ -324,6 +324,9 @@ class PlayerConnection(
     private val _isVideoModeResolving = MutableStateFlow(false)
     override val isVideoModeResolving: StateFlow<Boolean> = _isVideoModeResolving.asStateFlow()
 
+    private val _isOfficialAudioWithVideo = MutableStateFlow(false)
+    override val isOfficialAudioWithVideo: StateFlow<Boolean> = _isOfficialAudioWithVideo.asStateFlow()
+
     private val _currentPlaybackResource = MutableStateFlow<PlaybackResource?>(null)
     override val currentPlaybackResource: StateFlow<PlaybackResource?> = _currentPlaybackResource.asStateFlow()
     override val videoPlaybackResource: StateFlow<PlaybackResource?> = currentPlaybackResource
@@ -783,6 +786,11 @@ class PlayerConnection(
             service.isVideoModeActive.collect {
                 _isVideoModeActive.value = it
                 updateProgress()
+            }
+        }
+        scope.launch {
+            service.isOfficialAudioWithVideo.collect {
+                _isOfficialAudioWithVideo.value = it
             }
         }
         scope.launch {
@@ -1985,6 +1993,11 @@ class PlayerConnection(
     override fun setVideoMode(wantVideo: Boolean) {
         if (deferUntilConnected { setVideoMode(wantVideo) }) return
         musicService?.setVideoMode(wantVideo)
+    }
+
+    override fun toggleOfficialAudioWithVideo() {
+        if (deferUntilConnected { toggleOfficialAudioWithVideo() }) return
+        musicService?.toggleOfficialAudioWithVideo()
     }
 
     fun stop() {

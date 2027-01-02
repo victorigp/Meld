@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!-- Meld's own strings in Arabic. The English ones are values/strings_meld.xml. -->
 
@@ -225,7 +225,8 @@
     <string name="meld_next_music_video_not_found">لم يتم العثور على مقاطع فيديو أخرى لهذه الأغنية</string>
     <string name="meld_next_music_video_error">تعذّر تحميل فيديو آخر</string>
     <string name="meld_music_video_reset">تمت استعادة الفيديو الأصلي</string>
-    <string name="meld_lyrics_offset_decrease">تأخير الكلمات بمقدار 50 مللي ثانية</string>
-    <string name="meld_lyrics_offset_increase">تقديم الكلمات بمقدار 50 مللي ثانية</string>
+    <string name="meld_lyrics_offset_decrease">تأخير الكلمات بمقدار 250 مللي ثانية</string>
+    <string name="meld_lyrics_offset_increase">تقديم الكلمات بمقدار 250 مللي ثانية</string>
     <string name="meld_next_lyrics">الكلمات التالية</string>
+    <string name="meld_official_audio_with_video">الصوت الرسمي مع الفيديو</string>
 </resources>

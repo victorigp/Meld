@@ -26,6 +26,9 @@ object MusicVideoOverrides {
     private val videoModeOverrides = LinkedHashMap<String, Boolean>()
     private var videoModeLoaded = false
     private var videoModeSnapshot: Map<String, Boolean> = emptyMap()
+    private val officialAudioOverrides = LinkedHashMap<String, Boolean>()
+    private var officialAudioLoaded = false
+    private var officialAudioSnapshot: Map<String, Boolean> = emptyMap()
     private val sessionCandidates = LinkedHashMap<String, List<SongItem>>()
     private val initialVideos = LinkedHashMap<String, SongItem>()
     private var loaded = false
@@ -81,6 +84,60 @@ object MusicVideoOverrides {
                     }
                 }
             Settings.shared.meldSongVideoModeOverridesJson = json.encodeToString(JsonObject(obj))
+        }
+    }
+
+    fun getPreferredOfficialAudioWithVideo(songId: String): Boolean? {
+        if (!officialAudioLoaded) {
+            val raw = Settings.shared.meldOfficialAudioWithVideoOverridesJson
+            if (raw.isNotBlank() && raw != "{}") {
+                runCatching {
+                    val obj = json.parseToJsonElement(raw).jsonObject
+                    val parsed = LinkedHashMap<String, Boolean>()
+                    for ((key, value) in obj) {
+                        val enabled = value.jsonPrimitive.booleanOrNull ?: continue
+                        parsed[key] = enabled
+                    }
+                    officialAudioSnapshot = parsed
+                }
+            }
+            officialAudioLoaded = true
+        }
+        return officialAudioSnapshot[songId]
+    }
+
+    suspend fun setPreferredOfficialAudioWithVideo(
+        songId: String,
+        enabled: Boolean,
+    ) {
+        if (songId.isBlank()) return
+        mutex.withLock {
+            if (officialAudioOverrides.isEmpty()) {
+                val raw = Settings.shared.meldOfficialAudioWithVideoOverridesJson
+                if (raw.isNotBlank() && raw != "{}") {
+                    runCatching {
+                        val obj = json.parseToJsonElement(raw).jsonObject
+                        for ((key, value) in obj) {
+                            val saved = value.jsonPrimitive.booleanOrNull ?: continue
+                            officialAudioOverrides[key] = saved
+                        }
+                    }
+                }
+            }
+            officialAudioLoaded = true
+            officialAudioOverrides.remove(songId)
+            officialAudioOverrides[songId] = enabled
+            while (officialAudioOverrides.size > MAX_OVERRIDES) {
+                officialAudioOverrides.remove(officialAudioOverrides.keys.first())
+            }
+            officialAudioSnapshot = LinkedHashMap(officialAudioOverrides)
+            val obj =
+                buildJsonObject {
+                    for ((key, saved) in officialAudioOverrides) {
+                        put(key, JsonPrimitive(saved))
+                    }
+                }
+            Settings.shared.meldOfficialAudioWithVideoOverridesJson = json.encodeToString(JsonObject(obj))
         }
     }
 

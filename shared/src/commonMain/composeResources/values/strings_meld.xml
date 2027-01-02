@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!-- Meld's own strings. Upstream's catalog, strings.xml, and its translations are left to upstream and to its
      Weblate; this file and its translations, values-*/strings_meld.xml, are Meld's. -->
@@ -253,10 +253,12 @@
     <string name="meld_next_music_video_error">Could not load another video</string>
     <!-- Translators: Message shown when resetting back to the initial/default YouTube music video. -->
     <string name="meld_music_video_reset">Restored initial video</string>
-    <!-- Translators: Accessibility label for the quick -50 ms lyrics offset button on the video/cover overlay. -->
-    <string name="meld_lyrics_offset_decrease">Delay lyrics by 50 ms</string>
-    <!-- Translators: Accessibility label for the quick +50 ms lyrics offset button on the video/cover overlay. -->
-    <string name="meld_lyrics_offset_increase">Advance lyrics by 50 ms</string>
+    <!-- Translators: Accessibility label for the quick -250 ms lyrics offset button on the video/cover overlay. -->
+    <string name="meld_lyrics_offset_decrease">Delay lyrics by 250 ms</string>
+    <!-- Translators: Accessibility label for the quick +250 ms lyrics offset button on the video/cover overlay. -->
+    <string name="meld_lyrics_offset_increase">Advance lyrics by 250 ms</string>
     <!-- Translators: Action button in the player controls to cycle to the next lyrics result for the current song. -->
     <string name="meld_next_lyrics">Next lyrics</string>
+    <!-- Translators: Toggle button beside the video mode switch to play the official song audio while keeping the YouTube video visible. -->
+    <string name="meld_official_audio_with_video">Official audio with video</string>
 </resources>

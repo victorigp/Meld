@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!-- Meld's own strings in Simplified Chinese. The English ones are values/strings_meld.xml. -->
 
@@ -195,7 +195,8 @@
     <string name="meld_next_music_video_not_found">未找到这首歌的其他视频</string>
     <string name="meld_next_music_video_error">无法加载其他视频</string>
     <string name="meld_music_video_reset">已恢复初始视频</string>
-    <string name="meld_lyrics_offset_decrease">歌词延迟 50 毫秒</string>
-    <string name="meld_lyrics_offset_increase">歌词提前 50 毫秒</string>
+    <string name="meld_lyrics_offset_decrease">歌词延迟 250 毫秒</string>
+    <string name="meld_lyrics_offset_increase">歌词提前 250 毫秒</string>
     <string name="meld_next_lyrics">下一份歌词</string>
+    <string name="meld_official_audio_with_video">搭配视频播放官方音频</string>
 </resources>

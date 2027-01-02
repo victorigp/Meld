@@ -685,7 +685,10 @@ private fun FullscreenControlsOverlay(
                             VideoOverlayActionBar(
                                 showLyricsOffsetControls = true,
                                 offsetMs = uiState.lyricsOffsetMs,
-                                onOffsetChange = { offset -> currentSong?.let { viewModel.setLyricsOffset(it.id, offset) } },
+                                onOffsetChange = { offset ->
+                                    remoteInteractionVersion++
+                                    currentSong?.let { viewModel.setLyricsOffset(it.id, offset) }
+                                },
                                 onFullscreenClick = null,
                                 showFullscreenButton = false,
                                 modifier = Modifier.padding(end = 6.dp),

@@ -123,6 +123,7 @@ import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.enter_fullscreen
+import com.metrolist.shared.generated.resources.meld_official_audio_with_video
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.album_art
 import com.metrolist.shared.generated.resources.cast
@@ -269,6 +270,7 @@ internal fun TabletPlayerContent(
     showVideoButton: Boolean,
     isVideoModeActive: Boolean,
     isVideoModeResolving: Boolean,
+    isOfficialAudioWithVideo: Boolean = false,
 ) {
     val repeatMode = uiState.repeatMode
     val isShuffleOn = uiState.isShuffleOn
@@ -404,7 +406,9 @@ internal fun TabletPlayerContent(
                                         VintageAudioVideoModeSwitcher(
                                             songDescription = stringResource(Res.string.song),
                                             videoDescription = stringResource(Res.string.video),
+                                            officialAudioDescription = stringResource(Res.string.meld_official_audio_with_video),
                                             isVideoActive = isVideoModeActive,
+                                            isOfficialAudioActive = isOfficialAudioWithVideo,
                                             isResolving = isVideoModeResolving,
                                             onSongClick = {
                                                 hapticManager.perform(HapticEvent.PRESS)
@@ -414,10 +418,15 @@ internal fun TabletPlayerContent(
                                                 hapticManager.perform(HapticEvent.PRESS)
                                                 playerConnection?.setVideoMode(true)
                                             },
+                                            onOfficialAudioClick = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                playerConnection?.toggleOfficialAudioWithVideo()
+                                            },
                                         )
                                     } else {
                                         LandscapePlayerModeSwitcher(
                                             isVideoActive = isVideoModeActive,
+                                            isOfficialAudioActive = isOfficialAudioWithVideo,
                                             isResolving = isVideoModeResolving,
                                             buttonHeight = topButtonSize,
                                             onSongClick = {
@@ -427,6 +436,10 @@ internal fun TabletPlayerContent(
                                             onVideoClick = {
                                                 hapticManager.perform(HapticEvent.PRESS)
                                                 playerConnection?.setVideoMode(true)
+                                            },
+                                            onOfficialAudioClick = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                playerConnection?.toggleOfficialAudioWithVideo()
                                             },
                                             modifier = Modifier.playerControlBlend(),
                                         )
@@ -854,16 +867,20 @@ private fun Modifier.landscapePlayerInsets(): Modifier = windowInsetsPadding(Win
 @Composable
 private fun LandscapePlayerModeSwitcher(
     isVideoActive: Boolean,
+    isOfficialAudioActive: Boolean,
     isResolving: Boolean,
     buttonHeight: Dp,
     onSongClick: () -> Unit,
     onVideoClick: () -> Unit,
+    onOfficialAudioClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val songText =
         stringResource(Res.string.song)
     val videoText =
         stringResource(Res.string.video)
+    val officialAudioText =
+        stringResource(Res.string.meld_official_audio_with_video)
     val colors =
         ToggleButtonDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -873,12 +890,22 @@ private fun LandscapePlayerModeSwitcher(
             disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    val officialAudioColors =
+        ToggleButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            checkedContainerColor = MaterialTheme.colorScheme.primary,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+        )
 
     Row(
         modifier = modifier.height(buttonHeight),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         val songSelected = !isVideoActive
+        val officialAudioSelected = isVideoActive && isOfficialAudioActive
         ToggleButton(
             checked = songSelected,
             enabled = !isResolving,
@@ -909,12 +936,12 @@ private fun LandscapePlayerModeSwitcher(
             checked = isVideoActive,
             enabled = !isResolving,
             onCheckedChange = { onVideoClick() },
-            shapes = staticConnectedTrailingButtonShapes(),
+            shapes = staticConnectedMiddleButtonShapes(),
             contentPadding = PaddingValues(0.dp),
             colors = colors,
             modifier =
                 Modifier.size(width = 46.dp, height = buttonHeight).tvFocusHighlight(
-                    staticConnectedTrailingButtonShapes().shape,
+                    staticConnectedMiddleButtonShapes().shape,
                     color = if (isVideoActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                 ),
         ) {
@@ -931,6 +958,26 @@ private fun LandscapePlayerModeSwitcher(
                     modifier = Modifier.size(20.dp),
                 )
             }
+        }
+        ToggleButton(
+            checked = officialAudioSelected,
+            enabled = isVideoActive && !isResolving,
+            onCheckedChange = { onOfficialAudioClick() },
+            shapes = staticConnectedTrailingButtonShapes(),
+            contentPadding = PaddingValues(0.dp),
+            colors = officialAudioColors,
+            modifier =
+                Modifier.size(width = 46.dp, height = buttonHeight).tvFocusHighlight(
+                    staticConnectedTrailingButtonShapes().shape,
+                    color = if (officialAudioSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                ),
+        ) {
+            Icon(
+                imageVector =
+                    if (officialAudioSelected) MetrolistIcons.Filled.MusicNote else MetrolistIcons.Outlined.MusicNote,
+                contentDescription = officialAudioText,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -1081,6 +1128,7 @@ internal fun LandscapePlayerContent(
     showVideoButton: Boolean = false,
     isVideoModeActive: Boolean = false,
     isVideoModeResolving: Boolean = false,
+    isOfficialAudioWithVideo: Boolean = false,
     usesFullscreenThumbnail: Boolean = false,
     usesCanvasThumbnail: Boolean = false,
     fullscreenSwipeState: FullscreenArtworkSwipeState? = null,
@@ -1433,7 +1481,9 @@ internal fun LandscapePlayerContent(
                     VintageAudioVideoModeSwitcher(
                         songDescription = stringResource(Res.string.song),
                         videoDescription = stringResource(Res.string.video),
+                        officialAudioDescription = stringResource(Res.string.meld_official_audio_with_video),
                         isVideoActive = isVideoModeActive,
+                        isOfficialAudioActive = isOfficialAudioWithVideo,
                         isResolving = isVideoModeResolving,
                         onSongClick = {
                             hapticManager.perform(HapticEvent.PRESS)
@@ -1443,10 +1493,15 @@ internal fun LandscapePlayerContent(
                             hapticManager.perform(HapticEvent.PRESS)
                             playerConnection?.setVideoMode(true)
                         },
+                        onOfficialAudioClick = {
+                            hapticManager.perform(HapticEvent.PRESS)
+                            playerConnection?.toggleOfficialAudioWithVideo()
+                        },
                     )
                 } else {
                     LandscapePlayerModeSwitcher(
                         isVideoActive = isVideoModeActive,
+                        isOfficialAudioActive = isOfficialAudioWithVideo,
                         isResolving = isVideoModeResolving,
                         buttonHeight = topButtonSize,
                         onSongClick = {
@@ -1456,6 +1511,10 @@ internal fun LandscapePlayerContent(
                         onVideoClick = {
                             hapticManager.perform(HapticEvent.PRESS)
                             playerConnection?.setVideoMode(true)
+                        },
+                        onOfficialAudioClick = {
+                            hapticManager.perform(HapticEvent.PRESS)
+                            playerConnection?.toggleOfficialAudioWithVideo()
                         },
                         modifier = Modifier.playerControlBlend(),
                     )
